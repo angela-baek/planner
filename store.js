@@ -14,7 +14,7 @@ const Store = {
     const day = /^\d{4}-\d\d-\d\d$/, time = /^\d\d:\d\d$/, str = v => typeof v === 'string' ? v : '';
     const opt = (v, re) => re.test(v) ? v : '';
     const id = v => /^[\w-]{1,60}$/.test(v) ? v : crypto.randomUUID();
-    const color = v => Number.isInteger(v) && v >= 0 && v < 5 ? v : 0;
+    const color = v => Number.isInteger(v) && v >= 0 && v < 18 ? v : 0;
     return {
       events: d.events.filter(e => e && day.test(e.date)).map(e => ({
         id: id(e.id), title: str(e.title), date: e.date, last: opt(e.last, day),

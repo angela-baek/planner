@@ -1,7 +1,6 @@
 :root{color-scheme:light;
 --sky:#a7a376;--paper:#fff2cb;--soft:#f3e4b2;--line:#e2d5a4;
---ink:#2f2c1b;--dim:#625e3c;--red:#e1666a;--on:#2b1012;--deep:#ab3339;
---c0:#e1666a;--c1:#d2cfa6;--c2:#f6b8b2;--c3:#a7a376;--c4:#6a6740}
+--ink:#2f2c1b;--dim:#625e3c;--red:#e1666a;--on:#2b1012;--deep:#ab3339;}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -52,7 +51,9 @@ section+section{margin-top:26px}
 .star{color:var(--red)}.star svg{fill:currentColor;width:18px;height:18px}
 .dot{width:12px;height:36px;border-radius:6px;flex:none}
 .none{color:var(--dim);padding:10px 0}
-.k0,.k1,.k2,.k3,.k4{color:#2b1f16!important}.k0{background:var(--c0)}.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3)}.k4{background:var(--c4);color:#fff!important}
+/* Event colors. Saved events use these numbers, so add new ones at the end. */
+.k0,.k1,.k2,.k3,.k4,.k5,.k6,.k7,.k8,.k9,.k10,.k11,.k12,.k13,.k14,.k15,.k16,.k17{color:#2b1f16!important}.k4,.k6,.k9,.k13,.k17{color:#fff!important}
+.k0{background:#e1666a}.k1{background:#d2cfa6}.k2{background:#f6b8b2}.k3{background:#a7a376}.k4{background:#6a6740}.k5{background:#d98a9e}.k6{background:#9c3f55}.k7{background:#f7c59b}.k8{background:#eda067}.k9{background:#a95234}.k10{background:#f3d671}.k11{background:#d2a53a}.k12{background:#b5d8bd}.k13{background:#3f6b4e}.k14{background:#b3d3e3}.k15{background:#7fa3bd}.k16{background:#cdbfe3}.k17{background:#73507f}
 
 
 .weekview{padding:0;display:flex}

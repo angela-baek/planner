@@ -183,7 +183,8 @@ function openEvent(e, on, at) {
   $('evDel').hidden = !e; $('evDel').textContent = v.repeat ? 'Delete all' : 'Delete'; $('evSkip').hidden = !(e && v.repeat);
   form(); $('evDlg').showModal(); if (!e) $('evTitle').focus();
 }
-$('evColors').insertAdjacentHTML('beforeend', ['Tulip pink', 'Light green', 'Light pink', 'Earthy green', 'Deep green'].map((n, i) => `<label><input type="radio" name="color" value="${i}" aria-label="${n}"><span class="k${i}"></span></label>`).join(''));
+$('evColors').insertAdjacentHTML('beforeend', [[2, 'Light pink'], [0, 'Tulip pink'], [5, 'Rose'], [6, 'Berry'], [7, 'Peach'], [8, 'Apricot'], [9, 'Terracotta'], [10, 'Butter'], [11, 'Mustard'], [1, 'Light green'], [3, 'Earthy green'], [4, 'Deep green'],
+  [12, 'Mint'], [13, 'Forest'], [14, 'Sky'], [15, 'Dusty blue'], [16, 'Lavender'], [17, 'Plum']].map(([i, n]) => `<label><input type="radio" name="color" value="${i}" aria-label="${n}"><span class="k${i}"></span></label>`).join(''));
 $('evAll').onchange = $('evRepeat').onchange = form;
 $('evStart').onchange = () => { const a = $('evStart').value, b = $('evEnd').value; if (a && b && b !== '00:00' && b <= a) $('evEnd').value = clock(Math.min(mins(a) + 60, 1440)).replace('24:', '00:'); };
 $('evForm').onsubmit = ev => {
