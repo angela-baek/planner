@@ -45,7 +45,6 @@ function examples() {
     notes: [{ id: 'ex-n1', tab: 'ex-b1', title: 'Packing list', body: 'Charger\nToothbrush\nWarm socks\nBook for the train', pin: true, at: Date.now() }, { id: 'ex-n2', title: 'Gift ideas', body: 'Candle\nPhoto frame', at: Date.now() - 864e5 }],
     goals: [{ id: 'ex-g1', week: t, text: 'Finish the essay draft' }, { id: 'ex-g2', week: t, text: 'Cook at home twice', done: true }],
     tabs: [{ id: 'ex-b1', name: 'Travel' }, { id: 'ex-b2', name: 'Book club' }],
-    habits: [{ id: 'ex-h1', name: 'Drink enough water', days: [d(-1), d(-2), d(-3), d(-5)] }, { id: 'ex-h2', name: 'Read for 20 minutes', days: [t, d(-1), d(-3)] }],
   });
 }
 
@@ -99,21 +98,14 @@ const eventRow = ({ e, on }) => `<div class="row"><span class="dot k${e.color}">
 const taskRow = (t, plain) => `<div class="row ${t.done ? 'done' : ''}"><label class="box"><input type="checkbox" data-done="${t.id}" id="d-${t.id}" ${t.done ? 'checked' : ''} aria-label="Done: ${esc(t.title)}"></label><button class="t" data-task="${t.id}">${esc(t.title)}<small>${t.due && !plain ? `<span class="${t.due < today() && !t.done ? 'late' : ''}">${short(t.due)}</span>, ` : ''}${esc(t.list)}</small></button>${t.star ? `<span class="star" role="img" aria-label="Important">${svg(icons.star)}</span>` : ''}</div>`;
 const rank = (a, b) => a.done - b.done || b.star - a.star || (a.due || '9').localeCompare(b.due || '9');
 
-function streak(h) {
-  let k = today(), n = 0; if (!h.days.includes(k)) k = plus(k, -1);
-  while (h.days.includes(k)) { n++; k = plus(k, -1); }
-  return n;
-}
-
 const views = {
   today() {
     const t = today(), ev = eventsOn(t), due = S.tasks.filter(x => x.due && (x.due === t || (x.due < t && !x.done))).sort(rank), soon = countdowns();
-    const left = due.filter(x => !x.done).length, wk = weekOf(t);
+   
     return `<div class="today"><div><div class="leaf"><b>${date(t).getDate()}</b><p>${say(t, { weekday: 'long' })}<br>${say(t, { month: 'long', year: 'numeric' })}</p>
-      ${soon.length ? `<ul>${soon.map(c => `<li><button data-ev="${c.e.id}" data-on="${c.on}"><span>${esc(c.e.title)}</span><span>${c.n ? `${c.n} day${c.n > 1 ? 's' : ''}` : 'Now'}</span></button></li>`).join('')}</ul>` : ''}</div>
-      <section class="habits"><div class="head"><h2>Habits</h2><button data-act="habit">Add habit</button></div>${S.habits.map(h => { const n = streak(h); return `<div class="habit"><div class="head"><button data-habit="${h.id}">${esc(h.name)}</button><small>${n ? `${n} day${n > 1 ? 's' : ''} in a row` : ''}</small></div><div class="week7">${[...Array(7)].map((_, i) => { const k = plus(wk, i); return `<button data-hday="${h.id}" data-k="${k}" aria-pressed="${h.days.includes(k)}" aria-label="${esc(h.name)}, ${say(k, { weekday: 'long' })}" ${k > t ? 'disabled' : ''}>${say(k, { weekday: 'short' })}</button>`; }).join('')}</div></div>`; }).join('') || '<p class="none">Add something you want to do every day, then tap each day you do it.</p>'}</section></div>
+      ${soon.length ? `<ul>${soon.map(c => `<li><button data-ev="${c.e.id}" data-on="${c.on}"><span>${esc(c.e.title)}</span><span>${c.n ? `${c.n} day${c.n > 1 ? 's' : ''}` : 'Now'}</span></button></li>`).join('')}</ul>` : ''}</div></div>
       <div><section><div class="head"><h2>Schedule</h2><button data-act="event">Add event</button></div><div class="rows">${ev.map(eventRow).join('') || '<p class="none">Nothing planned today.</p>'}</div></section>
-      <section><div class="head"><h2>${left ? `${left} to do` : 'To do'}</h2><button data-act="task">Add to-do</button></div><div class="rows">${due.map(x => taskRow(x, x.due === t)).join('') || '<p class="none">Nothing due today.</p>'}</div></section></div></div>`;
+      <section><div class="head"><h2>To-do</h2><button data-act="task">Add to-do</button></div><div class="rows">${due.map(x => taskRow(x, x.due === t)).join('') || '<p class="none">Nothing due today.</p>'}</div></section></div></div>`;
   },
   month() {
     const first = cur.slice(0, 8) + '01', start = weekOf(first), t = today(), days = [...Array(42)].map((_, i) => plus(start, i));
@@ -202,7 +194,7 @@ function openEvent(e, on, at) {
   $('evDel').hidden = !e; $('evDel').textContent = v.repeat ? 'Delete all' : 'Delete'; $('evSkip').hidden = !(e && v.repeat);
   form(); $('evDlg').showModal(); if (!e) $('evTitle').focus();
 }
-$('evColors').insertAdjacentHTML('beforeend', ['Aperol', 'Cloud', 'Mimosa', 'Orange', 'Azul'].map((n, i) => `<label><input type="radio" name="color" value="${i}" aria-label="${n}"><span class="k${i}"></span></label>`).join(''));
+$('evColors').insertAdjacentHTML('beforeend', ['Tulip pink', 'Light green', 'Light pink', 'Earthy green', 'Deep green'].map((n, i) => `<label><input type="radio" name="color" value="${i}" aria-label="${n}"><span class="k${i}"></span></label>`).join(''));
 $('evAll').onchange = $('evRepeat').onchange = form;
 $('evStart').onchange = () => { const a = $('evStart').value, b = $('evEnd').value; if (a && b && b !== '00:00' && b <= a) $('evEnd').value = clock(Math.min(mins(a) + 60, 1440)).replace('24:', '00:'); };
 $('evForm').onsubmit = ev => {
@@ -220,8 +212,8 @@ $('evForm').onsubmit = ev => {
 $('evDel').onclick = () => { $('evDlg').close(); remove('Event deleted.', () => { S.events = S.events.filter(e => e.id !== editing.id); }); };
 $('evSkip').onclick = () => { $('evDlg').close(); remove('That one was deleted.', () => { S.events.find(e => e.id === editing.id).skip.push(occ); }); };
 
-// ---- to-do and habit forms ----
-let task = null, habit = null;
+// ---- to-do form ----
+let task = null;
 function openTask(t, due = '') {
   task = t; $('tkHead').textContent = t ? 'Edit to-do' : 'New to-do'; $('tkTitle').value = t ? t.title : ''; $('tkDue').value = t ? t.due : due;
   $('tkList').value = t ? t.list : ''; $('tkStar').checked = !!t?.star; $('tkDel').hidden = $('tkFocus').hidden = !t; $('tkDlg').showModal(); if (!t) $('tkTitle').focus();
@@ -232,13 +224,6 @@ $('tkForm').onsubmit = ev => {
   S.tasks = task ? S.tasks.map(x => x.id === task.id ? t : x) : [...S.tasks, t]; $('tkDlg').close(); commit();
 };
 $('tkDel').onclick = () => { $('tkDlg').close(); remove('To-do deleted.', () => { S.tasks = S.tasks.filter(t => t.id !== task.id); }); };
-function openHabit(h) { habit = h; $('hbHead').textContent = h ? 'Edit habit' : 'New habit'; $('hbName').value = h ? h.name : ''; $('hbDel').hidden = !h; $('hbDlg').showModal(); if (!h) $('hbName').focus(); }
-$('hbForm').onsubmit = ev => {
-  ev.preventDefault(); const name = $('hbName').value.trim(); if (!name) return $('hbName').focus();
-  if (habit) { const h = S.habits.find(x => x.id === habit.id); h.name = name; if (h.id.startsWith('ex-')) h.id = id(); } else S.habits.push({ id: id(), name, days: [] });
-  $('hbDlg').close(); commit();
-};
-$('hbDel').onclick = () => { $('hbDlg').close(); remove('Habit deleted.', () => { S.habits = S.habits.filter(h => h.id !== habit.id); }); };
 
 // ---- weekly goals and note tabs ----
 let goal = null, tab = null;
@@ -290,7 +275,7 @@ setInterval(showFocus, 500); showFocus();
 
 // ---- taps in the page ----
 const acts = {
-  event: () => openEvent(null, view === 'today' ? today() : cur), task: () => openTask(null, view === 'today' ? today() : cur), habit: () => openHabit(null),
+  event: () => openEvent(null, view === 'today' ? today() : cur), task: () => openTask(null, view === 'today' ? today() : cur),
   goal: () => openGoal(null), tab: () => openTab(null), tabedit: () => openTab(S.tabs.find(t => t.id === noteTab)), focus: () => openFocus(null),
   sweep: () => remove('Done items cleared.', () => { S.tasks = S.tasks.filter(t => !(t.done && (!filter || t.list === filter))); }),
   note: () => { const n = { id: id(), title: '', body: '', pin: false, tab: noteTab, at: Date.now() }; S.notes.push(n); noteId = n.id; commit(); $('ntTitle').focus(); },
@@ -311,8 +296,6 @@ document.addEventListener('click', ev => {
   else if (d.day) { cur = d.day; draw(); document.querySelector(`[data-day="${cur}"]`)?.focus({ preventScroll: true }); }
   else if (d.col) { cur = d.col; const y = ev.clientY - b.getBoundingClientRect().top; openEvent(null, d.col, Math.min(1410, Math.floor(y / 26) * 30)); }
   else if ('filter' in d) { filter = d.filter; draw(); }
-  else if (d.habit) openHabit(S.habits.find(h => h.id === d.habit));
-  else if (d.hday) { const h = S.habits.find(x => x.id === d.hday); h.days = h.days.includes(d.k) ? h.days.filter(k => k !== d.k) : [...h.days, d.k]; commit(); document.querySelector(`[data-hday="${d.hday}"][data-k="${d.k}"]`).focus({ preventScroll: true }); }
 });
 $('view').addEventListener('change', ev => { const i = ev.target.dataset.done, g = ev.target.dataset.gdone;
   if (g) { S.goals.find(x => x.id === g).done = ev.target.checked; commit(); $('g-' + g)?.focus({ preventScroll: true }); }

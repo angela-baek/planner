@@ -1,7 +1,7 @@
 // Loads and saves the planner in this browser.
 const Store = {
   key: 'planner-v1',
-  kinds: ['events', 'tasks', 'notes', 'habits', 'goals', 'tabs'],
+  kinds: ['events', 'tasks', 'notes', 'goals', 'tabs'],
   load() {
     try { return Store.check(JSON.parse(localStorage.getItem(Store.key))); } catch { return null; }
   },
@@ -10,7 +10,7 @@ const Store = {
   },
   // Returns clean planner data, or null when this is not a planner.
   check(d) {
-    if (!d || !['events', 'tasks', 'notes', 'habits'].every(k => Array.isArray(d[k]))) return null;
+    if (!d || !['events', 'tasks', 'notes'].every(k => Array.isArray(d[k]))) return null;
     const day = /^\d{4}-\d\d-\d\d$/, time = /^\d\d:\d\d$/, str = v => typeof v === 'string' ? v : '';
     const opt = (v, re) => re.test(v) ? v : '';
     const id = v => /^[\w-]{1,60}$/.test(v) ? v : crypto.randomUUID();
@@ -23,7 +23,6 @@ const Store = {
         skip: Array.isArray(e.skip) ? e.skip.filter(k => day.test(k)) : [], color: color(e.color), note: str(e.note), count: !!e.count })),
       tasks: d.tasks.filter(Boolean).map(t => ({ id: id(t.id), title: str(t.title), due: opt(t.due, day), list: str(t.list) || 'Personal', star: !!t.star, done: !!t.done })),
       notes: d.notes.filter(Boolean).map(n => ({ id: id(n.id), title: str(n.title), body: str(n.body), pin: !!n.pin, tab: str(n.tab), at: Number(n.at) || 0 })),
-      habits: d.habits.filter(Boolean).map(h => ({ id: id(h.id), name: str(h.name), days: Array.isArray(h.days) ? h.days.filter(k => day.test(k)) : [] })),
       goals: (Array.isArray(d.goals) ? d.goals : []).filter(g => g && day.test(g.week)).map(g => ({ id: id(g.id), week: g.week, text: str(g.text), done: !!g.done })),
       tabs: (Array.isArray(d.tabs) ? d.tabs : []).filter(Boolean).map(t => ({ id: id(t.id), name: str(t.name) })),
       weekStart: d.weekStart === 1 ? 1 : 0,
