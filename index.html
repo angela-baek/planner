@@ -70,9 +70,9 @@
 <dialog id="tkDlg" aria-labelledby="tkHead">
   <form id="tkForm" novalidate>
     <h2 id="tkHead">Edit to-do</h2>
-    <label>To-do <input id="tkTitle" maxlength="200" autocomplete="off"></label>
+    <label>To-do <input id="tkTitle" maxlength="200" autocomplete="off" placeholder="What do you need to do?"></label>
     <div class="two">
-      <label>Due date (optional) <input type="date" id="tkDue"></label>
+      <label>Due date <input type="date" id="tkDue"></label>
       <label>List <input id="tkList" maxlength="40" list="lists" autocomplete="off" placeholder="Personal"></label>
     </div>
     <label class="tick"><input type="checkbox" id="tkStar"> Important</label>
@@ -108,8 +108,9 @@
   </form>
 </dialog>
 
-<dialog id="fdDlg" aria-label="Search">
-  <label>Search events, to-dos and notes <input type="search" id="fdText" autocomplete="off"></label>
+<dialog id="fdDlg" aria-labelledby="fdHead">
+  <h2 id="fdHead">Search</h2>
+  <label>Events, to-dos and notes <input type="search" id="fdText" autocomplete="off"></label>
   <div id="fdOut" class="rows"></div>
   <div class="acts"><span></span><button type="button" data-close>Close</button></div>
 </dialog>
