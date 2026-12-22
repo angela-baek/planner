@@ -8,6 +8,7 @@ const set = (k, v) => { try { v === null ? localStorage.removeItem(k) : localSto
 const owner = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '';
 const repo = `https://api.github.com/repos/${owner}/planner-data`, file = `${repo}/contents/planner.json`;
 let key = get('planner-key') || '', etag = '', remote = null, sha = '', timer = 0, first = 0, running = false, again = false, failures = 0;
+let extra = [], before = false; // items a newer version saved, and whether the shared copy comes from a version without books
 
 const call = (url, o = {}) => fetch(url, { cache: 'no-store', ...o, headers: { Authorization: `Bearer ${key}`, Accept: 'application/vnd.github+json', ...o.headers } });
 const problem = (code, text) => Object.assign(new Error(text), { code });
@@ -25,10 +26,11 @@ function join(items) {
   }
   return Store.check(data);
 }
-const pack = items => JSON.stringify({ planner: 1, items: Object.fromEntries([...items].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([id, v]) => [id, { at: v.at, item: JSON.parse(v.json) }])) }, null, 1);
+const pack = items => JSON.stringify({ planner: 2, items: Object.fromEntries([...[...items].map(([id, v]) => [id, { at: v.at, item: JSON.parse(v.json) }]), ...extra].sort((a, b) => (a[0] < b[0] ? -1 : 1))) }, null, 1);
 function unpack(text) {
   let d; try { d = JSON.parse(text); } catch { throw problem('file', 'The saved planner file could not be read.'); }
   if (!d?.items) throw problem('file', 'The saved planner file could not be read.');
+  before = !(d.planner >= 2); extra = Object.entries(d.items).filter(([id]) => id !== 'settings' && !Store.kinds.includes(id.split('_')[0]));
   const raw = new Map(Object.entries(d.items).filter(([, v]) => v?.item).map(([id, v]) => [id, { at: Number(v.at) || 0, json: JSON.stringify(v.item) }]));
   return split(join(raw), id => raw.get(id)?.at ?? 0);
 }
@@ -85,7 +87,7 @@ async function read(fresh) {
   if (r.status === 404) {
     const about = await call(repo); check(about);
     if (!about.ok) throw problem('key', "Your sync key can't open the planner-data repository. Make a new one from Settings.");
-    remote = new Map(); sha = ''; etag = ''; return;
+    remote = new Map(); extra = []; before = false; sha = ''; etag = ''; return;
   }
   if (!r.ok) throw problem('net', 'Your plans could not be read. Trying again soon.');
   const bytes = new Uint8Array(await r.arrayBuffer()); remote = unpack(new TextDecoder().decode(bytes)); sha = await blobSha(bytes); etag = r.headers.get('etag') || '';
@@ -95,7 +97,7 @@ async function write(items) {
   const r = await call(file, { method: 'PUT', body: JSON.stringify({ message: 'Update planner', content: base64(bytes), ...(sha ? { sha } : {}) }) });
   if (r.status === 409 || r.status === 422) return false; // another device saved first
   check(r); if (!r.ok) throw problem('net', 'Your plans could not be saved. Trying again soon.');
-  sha = await blobSha(bytes); etag = ''; remote = items; return true;
+  sha = await blobSha(bytes); etag = ''; remote = items; before = false; return true;
 }
 
 async function sync() {
@@ -107,9 +109,11 @@ async function sync() {
     const ats = load('planner-ats'); let next = Date.now();
     const mine = split(local.data, id => base.get(id)?.at ?? ats.get(id) ?? (ats.set(id, next), next++));
     if (!base.size && remote.has('settings')) mine.set('settings', remote.get('settings'));
-    const all = merge(base, mine, remote, load('planner-sent')), data = join(all);
+    // A device still on a version without books saves a copy that lacks them. That doesn't mean they were deleted.
+    const theirs = new Map(remote); if (before) for (const [id, v] of base) if (id.startsWith('books_') && !theirs.has(id)) theirs.set(id, v);
+    const all = merge(base, mine, theirs, load('planner-sent')), data = join(all);
     if (!Store.save(data)) throw problem('full', 'This browser is not letting the planner save.');
-    keep('planner-base', remote); keep('planner-ats', new Map([...all].map(([id, v]) => [id, v.at])));
+    keep('planner-base', theirs); keep('planner-ats', new Map([...all].map(([id, v]) => [id, v.at])));
     Planner.show(data);
     if (equal(all, remote)) return;
     keep('planner-sent', all);

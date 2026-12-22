@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>My planner</title>
-<meta name="claude:search" content="A personal planner app with a weekly calendar by hour, a to-do list, notes, weekly goals, a focus timer and countdowns. A person adds events, ticks off tasks and writes notes. Near-white pages with a pale green frame, bold tulip pink and fresh green, with many color schemes to pick from. Also called a diary, agenda, organiser or bullet journal.">
+<meta name="claude:search" content="A personal planner app with a weekly calendar by hour, a to-do list, notes, weekly goals, a library for books, a focus timer and countdowns. A person adds events, ticks off tasks, writes notes and tracks what they are reading. Near-white pages with a pale green frame, bold tulip pink and fresh green, with many color schemes to pick from. Also called a diary, agenda, organiser or bullet journal.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#edf5d3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@500;600;700&display=swap">
@@ -71,16 +71,12 @@
   <form id="tkForm" novalidate>
     <h2 id="tkHead">Edit to-do</h2>
     <label>To-do <input id="tkTitle" maxlength="200" autocomplete="off" placeholder="What do you need to do?"></label>
-    <div class="two">
-      <label>Due date <input type="date" id="tkDue"></label>
-      <label>List <input id="tkList" maxlength="40" list="lists" autocomplete="off" placeholder="Personal"></label>
-    </div>
+    <label>Due date <input type="date" id="tkDue"></label>
     <label class="tick"><input type="checkbox" id="tkStar"> Important</label>
     <button type="button" id="tkFocus">Start a focus timer</button>
     <div class="acts"><button type="button" id="tkDel" class="danger">Delete</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
   </form>
 </dialog>
-<datalist id="lists"></datalist>
 
 <dialog id="glDlg" aria-labelledby="glHead">
   <form id="glForm" novalidate>
@@ -95,6 +91,22 @@
     <h2 id="tbHead">New tab</h2>
     <label>Tab name <input id="tbName" maxlength="30" autocomplete="off" placeholder="A club or a subject"></label>
     <div class="acts"><button type="button" id="tbDel" class="danger">Delete tab</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="bkDlg" aria-labelledby="bkHead">
+  <form id="bkForm" novalidate>
+    <h2 id="bkHead">New book</h2>
+    <label>Title <input id="bkTitle" maxlength="200" autocomplete="off" placeholder="What's the book called?"></label>
+    <label>Author <input id="bkAuthor" maxlength="120" autocomplete="off"></label>
+    <div class="pick"><span>Shelf</span><div id="bkShelf" role="group" aria-label="Shelf"><button type="button" data-shelf="now">Reading</button><button type="button" data-shelf="want">Want to read</button><button type="button" data-shelf="done">Finished</button></div></div>
+    <div class="two" id="bkNow">
+      <label>On page <input type="number" id="bkPage" min="0" inputmode="numeric"></label>
+      <label>Total pages <input type="number" id="bkPages" min="0" inputmode="numeric"></label>
+    </div>
+    <div class="pick" id="bkDone"><span>Rating</span><div id="bkStars" role="group" aria-label="Rating"></div>
+      <label>Note <textarea id="bkNote" rows="2" maxlength="2000" placeholder="What did you think?"></textarea></label></div>
+    <div class="acts"><button type="button" id="bkDel" class="danger">Delete</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
   </form>
 </dialog>
 

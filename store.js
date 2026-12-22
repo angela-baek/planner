@@ -2,7 +2,7 @@
 // github.js then shares the website's copy between devices.
 const Store = {
   key: 'planner-v1',
-  kinds: ['events', 'tasks', 'notes', 'goals', 'tabs'],
+  kinds: ['events', 'tasks', 'notes', 'goals', 'tabs', 'books'],
   synced: typeof window.claude?.use === 'function' || /(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname),
   push: () => {}, // sync.js replaces this
   saved: () => {}, // github.js replaces this
@@ -21,6 +21,7 @@ const Store = {
     const day = /^\d{4}-\d\d-\d\d$/, time = /^\d\d:\d\d$/, str = v => typeof v === 'string' ? v : '';
     const opt = (v, re) => re.test(v) ? v : '';
     const id = v => /^[\w-]{1,60}$/.test(v) ? v : crypto.randomUUID();
+    const count = v => Number.isInteger(v) && v > 0 && v < 100000 ? v : 0;
     const color = v => Number.isInteger(v) && v >= 0 && v < 18 ? v : 0;
     return {
       events: d.events.filter(e => e && day.test(e.date)).map(e => ({
@@ -32,6 +33,8 @@ const Store = {
       notes: d.notes.filter(Boolean).map(n => ({ id: id(n.id), title: str(n.title), body: str(n.body), pin: !!n.pin, tab: str(n.tab), at: Number(n.at) || 0 })),
       goals: (Array.isArray(d.goals) ? d.goals : []).filter(g => g && day.test(g.week)).map(g => ({ id: id(g.id), week: g.week, text: str(g.text), done: !!g.done })),
       tabs: (Array.isArray(d.tabs) ? d.tabs : []).filter(Boolean).map(t => ({ id: id(t.id), name: str(t.name) })),
+      books: (Array.isArray(d.books) ? d.books : []).filter(Boolean).map(b => ({ id: id(b.id), title: str(b.title), author: str(b.author),
+        shelf: ['now', 'want', 'done'].includes(b.shelf) ? b.shelf : 'want', page: count(b.page), pages: count(b.pages), stars: Math.min(5, count(b.stars)), note: str(b.note), end: opt(b.end, day) })),
       weekStart: d.weekStart === 1 ? 1 : 0,
     };
   },
