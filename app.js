@@ -4,7 +4,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const icons = {
   today: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0',
-  month: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', week: 'M4 4h16v16H4zM9.3 4v16M14.6 4v16M4 9h5M14.6 13H20',
+  week: 'M4 4h16v16H4zM9.3 4v16M14.6 4v16M4 9h5M14.6 13H20',
   todo: 'M4 6l2 2 3-4M4 15l2 2 3-4M13 7h7M13 16h7', notes: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
   prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', find: 'M4 11a7 7 0 1 0 14 0 7 7 0 0 0-14 0M16 16l5 5',
   gear: 'M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
@@ -107,17 +107,6 @@ const views = {
       <div><section><div class="head"><h2>Schedule</h2><button data-act="event">Add event</button></div><div class="rows">${ev.map(eventRow).join('') || '<p class="none">Nothing planned today.</p>'}</div></section>
       <section><div class="head"><h2>To-do</h2><button data-act="task">Add to-do</button></div><div class="rows">${due.map(x => taskRow(x, x.due === t)).join('') || '<p class="none">Nothing due today.</p>'}</div></section></div></div>`;
   },
-  month() {
-    const first = cur.slice(0, 8) + '01', start = weekOf(first), t = today(), days = [...Array(42)].map((_, i) => plus(start, i));
-    const cell = k => {
-      const items = [...eventsOn(k).map(x => `<span class="chip k${x.e.color}">${esc(x.e.title)}</span>`), ...tasksOn(k).map(x => `<span class="chip task ${x.done ? 'done' : ''}">${esc(x.title)}</span>`)];
-      const show = items.length > 3 ? 2 : 3;
-      return `<button class="day ${k.slice(0, 7) !== cur.slice(0, 7) ? 'out' : ''} ${k === t ? 'is' : ''} ${k === cur ? 'sel' : ''}" data-day="${k}" aria-pressed="${k === cur}" aria-label="${say(k, { weekday: 'long', month: 'long', day: 'numeric' })}, ${items.length} items"><b>${date(k).getDate()}</b>${items.slice(0, show).join('')}${items.length > show ? `<span class="more">+${items.length - show}</span>` : ''}</button>`;
-    };
-    const ev = eventsOn(cur), tk = tasksOn(cur).sort(rank);
-    return `<div class="month"><div class="grid">${days.slice(0, 7).map(k => `<i>${say(k, { weekday: 'short' })}</i>`).join('')}${days.map(cell).join('')}</div>
-      <section><div class="head"><h2>${say(cur, { weekday: 'long', month: 'short', day: 'numeric' })}</h2></div><div class="rows">${ev.map(eventRow).join('')}${tk.map(x => taskRow(x, true)).join('')}${ev.length + tk.length ? '' : '<p class="none">Nothing planned.</p>'}</div><p><button data-act="event">Add event</button> <button data-act="task">Add to-do</button></p></section></div>`;
-  },
   week() {
     const start = weekOf(cur), t = today(), days = [...Array(7)].map((_, i) => plus(start, i));
     const heads = days.map(k => `<div class="wh ${k === t ? 'is' : ''}"><span>${say(k, { weekday: 'short' })} <b>${date(k).getDate()}</b></span>${eventsOn(k).filter(x => !x.e.start).map(x => `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}">${esc(x.e.title)}</button>`).join('')}${tasksOn(k).filter(x => !x.done).map(x => `<button data-task="${x.id}">☐ ${esc(x.title)}</button>`).join('')}</div>`).join('');
@@ -158,14 +147,13 @@ function lanes(list) {
 }
 
 const typing = ['ntTitle', 'ntBody'];
-const names = { today: 'Today', month: 'Month', week: 'Week', todo: 'To-do', notes: 'Notes' };
+const names = { today: 'Today', week: 'Week', todo: 'To-do', notes: 'Notes' };
 function draw() {
   const box = $('view'), wk = $('wk'), pos = wk && [wk.scrollTop, wk.scrollLeft], top = box.scrollTop, same = box.dataset.v === view;
   const start = weekOf(cur), end = plus(start, 6);
-  $('title').textContent = view === 'month' ? say(cur, { month: 'long', year: 'numeric' })
-    : view === 'week' ? `${say(start, { month: 'short', day: 'numeric' })} to ${say(end, start.slice(0, 7) === end.slice(0, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}` : names[view];
+  $('title').textContent = view === 'week' ? `${say(start, { month: 'short', day: 'numeric' })} to ${say(end, start.slice(0, 7) === end.slice(0, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}` : names[view];
   $('nav').innerHTML = Object.keys(names).map(v => `<button data-view="${v}" ${v === view ? 'aria-current="page"' : ''}>${svg(icons[v])}${names[v]}</button>`).join('');
-  $('step').hidden = view !== 'month' && view !== 'week';
+  $('step').hidden = view !== 'week'; $('jump').value = cur;
   $('sample').hidden = !Store.kinds.some(k => S[k].some(x => x.id.startsWith('ex-')));
   $('lists').innerHTML = [...new Set(S.tasks.map(t => t.list))].map(l => `<option value="${esc(l)}">`).join('');
   box.className = view === 'week' ? 'weekview' : ''; box.innerHTML = views[view](); box.dataset.v = view; box.scrollTop = same ? top : 0;
@@ -293,7 +281,6 @@ document.addEventListener('click', ev => {
   else if (d.goal) openGoal(S.goals.find(g => g.id === d.goal));
   else if (d.min) $('fcMin').value = d.min;
   else if ('tab' in d) { noteTab = d.tab; noteId = ''; draw(); }
-  else if (d.day) { cur = d.day; draw(); document.querySelector(`[data-day="${cur}"]`)?.focus({ preventScroll: true }); }
   else if (d.col) { cur = d.col; const y = ev.clientY - b.getBoundingClientRect().top; openEvent(null, d.col, Math.min(1410, Math.floor(y / 26) * 30)); }
   else if ('filter' in d) { filter = d.filter; draw(); }
 });
@@ -314,11 +301,8 @@ $('view').addEventListener('input', ev => {
 
 // ---- header, search, settings ----
 for (const k of ['prev', 'next', 'find', 'gear', 'add']) $(k).innerHTML = svg(icons[k]);
-function step(n) {
-  if (view === 'week') cur = plus(cur, 7 * n);
-  else { const d = date(cur), m = new Date(d.getFullYear(), d.getMonth() + n, 1); m.setDate(Math.min(d.getDate(), monthEnd(m))); cur = key(m); }
-  draw();
-}
+const step = n => { cur = plus(cur, 7 * n); draw(); };
+$('jump').onchange = () => { if ($('jump').value) { cur = $('jump').value; weekSeen = ''; draw(); } };
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('now').onclick = () => { cur = today(); weekSeen = ''; draw(); };
 $('add').onclick = () => view === 'todo' ? openTask(null) : view === 'notes' ? acts.note() : acts.event();
 $('clear').onclick = () => remove('Examples cleared.', () => { for (const k of Store.kinds) S[k] = S[k].filter(x => !x.id.startsWith('ex-')); if (noteId.startsWith('ex-')) noteId = ''; });
