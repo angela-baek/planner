@@ -19,13 +19,13 @@
 <div id="wait" hidden><p role="status">Opening your planner</p></div>
 <div id="app">
   <nav id="nav" aria-label="Views"></nav>
-  <div id="page">
+  <div id="page" data-v="">
     <header>
       <h1 id="title"></h1>
       <div id="step" class="step">
         <button id="prev" class="icon" aria-label="Previous"></button>
         <button id="now">Today</button>
-        <input type="date" id="jump" aria-label="Go to a date">
+        <input autocomplete="off" type="date" id="jump" aria-label="Go to a date">
         <button id="next" class="icon" aria-label="Next"></button>
       </div>
       <div class="tools">
@@ -43,24 +43,24 @@
 </div>
 
 <dialog id="evDlg" aria-labelledby="evHead">
-  <form id="evForm" novalidate>
+  <form autocomplete="off" id="evForm" novalidate>
     <h2 id="evHead">New event</h2>
     <label>Title <input id="evTitle" maxlength="120" autocomplete="off" placeholder="What's happening?"></label>
     <label class="tick"><input type="checkbox" id="evAll"> All day</label>
     <div class="two">
-      <label>Date <input type="date" id="evDate"></label>
-      <label id="evLastBox">Last day <input type="date" id="evLast"></label>
+      <label>Date <input autocomplete="off" type="date" id="evDate"></label>
+      <label id="evLastBox">Last day <input autocomplete="off" type="date" id="evLast"></label>
     </div>
     <div class="two" id="evTimes">
-      <label>Starts <input type="time" id="evStart"></label>
-      <label>Ends <input type="time" id="evEnd"></label>
+      <label>Starts <input autocomplete="off" type="time" id="evStart"></label>
+      <label>Ends <input autocomplete="off" type="time" id="evEnd"></label>
     </div>
     <div class="two">
-      <label>Repeats <select id="evRepeat"><option value="">Never</option><option value="day">Every day</option><option value="week">Every week</option><option value="month">Every month</option><option value="year">Every year</option></select></label>
-      <label id="evUntilBox">Until (optional) <input type="date" id="evUntil"></label>
+      <label>Repeats <select autocomplete="off" id="evRepeat"><option value="">Never</option><option value="day">Every day</option><option value="week">Every week</option><option value="month">Every month</option><option value="year">Every year</option></select></label>
+      <label id="evUntilBox">Until (optional) <input autocomplete="off" type="date" id="evUntil"></label>
     </div>
     <fieldset id="evColors"><legend>Color</legend></fieldset>
-    <label>Details <textarea id="evNote" rows="2" maxlength="2000"></textarea></label>
+    <label>Details <textarea autocomplete="off" id="evNote" rows="2" maxlength="2000"></textarea></label>
     <label class="tick"><input type="checkbox" id="evCount"> Show a countdown on the Today page</label>
     <p class="err" id="evErr" role="alert"></p>
     <div class="acts"><button type="button" id="evDel" class="danger">Delete</button><button type="button" id="evSkip" class="danger">Delete this one only</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
@@ -68,10 +68,10 @@
 </dialog>
 
 <dialog id="tkDlg" aria-labelledby="tkHead">
-  <form id="tkForm" novalidate>
+  <form autocomplete="off" id="tkForm" novalidate>
     <h2 id="tkHead">Edit to-do</h2>
     <label>To-do <input id="tkTitle" maxlength="200" autocomplete="off" placeholder="What do you need to do?"></label>
-    <label>Due date <input type="date" id="tkDue"></label>
+    <label>Due date <input autocomplete="off" type="date" id="tkDue"></label>
     <label class="tick"><input type="checkbox" id="tkStar"> Important</label>
     <button type="button" id="tkFocus">Start a focus timer</button>
     <div class="acts"><button type="button" id="tkDel" class="danger">Delete</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
@@ -79,7 +79,7 @@
 </dialog>
 
 <dialog id="glDlg" aria-labelledby="glHead">
-  <form id="glForm" novalidate>
+  <form autocomplete="off" id="glForm" novalidate>
     <h2 id="glHead">New goal</h2>
     <label>Goal for this week <input id="glText" maxlength="80" autocomplete="off" placeholder="Finish my essay draft"></label>
     <div class="acts"><button type="button" id="glDel" class="danger">Delete</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
@@ -87,7 +87,7 @@
 </dialog>
 
 <dialog id="tbDlg" aria-labelledby="tbHead">
-  <form id="tbForm" novalidate>
+  <form autocomplete="off" id="tbForm" novalidate>
     <h2 id="tbHead">New tab</h2>
     <label>Tab name <input id="tbName" maxlength="30" autocomplete="off" placeholder="A club or a subject"></label>
     <div class="acts"><button type="button" id="tbDel" class="danger">Delete tab</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
@@ -95,7 +95,7 @@
 </dialog>
 
 <dialog id="bkDlg" aria-labelledby="bkHead">
-  <form id="bkForm" novalidate>
+  <form autocomplete="off" id="bkForm" novalidate>
     <h2 id="bkHead">New book</h2>
     <label>Title <input id="bkTitle" maxlength="200" autocomplete="off" placeholder="What's the book called?"></label>
     <label>Author <input id="bkAuthor" maxlength="120" autocomplete="off"></label>
@@ -105,21 +105,21 @@
       <input type="file" id="bkFile" accept="image/*" hidden></div>
     <div class="pick"><span>Shelf</span><div id="bkShelf" role="group" aria-label="Shelf"><button type="button" data-shelf="now">Reading</button><button type="button" data-shelf="want">Want to read</button><button type="button" data-shelf="done">Finished</button></div></div>
     <div class="two" id="bkNow">
-      <label>On page <input type="number" id="bkPage" min="0" inputmode="numeric"></label>
-      <label>Total pages <input type="number" id="bkPages" min="0" inputmode="numeric"></label>
+      <label>On page <input autocomplete="off" type="number" id="bkPage" min="0" inputmode="numeric"></label>
+      <label>Total pages <input autocomplete="off" type="number" id="bkPages" min="0" inputmode="numeric"></label>
     </div>
     <div class="pick" id="bkDone"><span>Rating</span><div id="bkStars" role="group" aria-label="Rating"></div>
-      <label>Note <textarea id="bkNote" rows="2" maxlength="2000" placeholder="What did you think?"></textarea></label></div>
+      <label>Note <textarea autocomplete="off" id="bkNote" rows="2" maxlength="2000" placeholder="What did you think?"></textarea></label></div>
     <div class="acts"><button type="button" id="bkDel" class="danger">Delete</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
   </form>
 </dialog>
 
 <dialog id="fcDlg" aria-labelledby="fcHead">
-  <form id="fcForm" novalidate>
+  <form autocomplete="off" id="fcForm" novalidate>
     <h2 id="fcHead">Focus timer</h2>
     <p id="fcTask"></p>
     <div class="acts" id="fcSets"></div>
-    <label>Minutes <input type="number" id="fcMin" min="1" max="180" inputmode="numeric"></label>
+    <label>Minutes <input autocomplete="off" type="number" id="fcMin" min="1" max="180" inputmode="numeric"></label>
     <div class="acts"><span></span><button type="button" data-close>Cancel</button><button class="main">Start</button></div>
   </form>
 </dialog>
@@ -135,11 +135,10 @@
   <h2 id="stHead">Settings and backup</h2>
   <div id="gh" hidden>
     <h3>Sync your devices</h3>
-    <form id="ghForm"><div id="ghOff">
+    <form autocomplete="off" id="ghForm"><div id="ghOff">
       <p>Make a private repository called planner-data and a sync key for it, then paste the key here on each device.</p>
       <p><a href="https://github.com/new?name=planner-data&amp;visibility=private" target="_blank" rel="noopener">Make the repository</a> <a href="https://github.com/settings/personal-access-tokens/new?name=My+planner&amp;description=Syncs+my+planner&amp;expires_in=none&amp;contents=write" target="_blank" rel="noopener">Make the key</a></p>
-      <input id="ghUser" name="username" autocomplete="username" value="My planner sync key" readonly hidden>
-      <label>Sync key <input type="password" id="ghKey" name="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"></label>
+      <label>Sync key <input id="ghKey" class="secret" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
       <button class="main" id="ghGo">Turn on syncing</button>
     </div></form>
     <div id="ghOn" class="acts" hidden><button type="button" id="ghNow">Sync now</button><button type="button" id="ghStop" class="danger">Turn off on this device</button></div>
@@ -147,10 +146,10 @@
   </div>
   <h3>Color scheme</h3>
   <details id="lookBox"><summary><span id="lookNow"></span><b>Change</b></summary><div id="looks"></div></details>
-  <label>Week starts on <select id="stWeek"><option value="0">Sunday</option><option value="1">Monday</option></select></label>
+  <label>Week starts on <select autocomplete="off" id="stWeek"><option value="0">Sunday</option><option value="1">Monday</option></select></label>
   <p><span id="stWhere">Your planner is saved on this device only, so copy a backup now and then.</span> A backup is text you can keep somewhere safe or paste into another planner.</p>
   <div class="acts"><button type="button" id="stCopy">Copy backup</button></div>
-  <label>Bring in a backup <textarea id="stText" rows="3" placeholder="Paste a backup here"></textarea></label>
+  <label>Bring in a backup <textarea autocomplete="off" id="stText" rows="3" placeholder="Paste a backup here"></textarea></label>
   <p id="stMsg" role="status"></p>
   <div class="acts"><button type="button" id="stAdd" class="main">Add to my planner</button><button type="button" id="stLoad">Replace everything</button><span></span><button type="button" data-close>Close</button></div>
 </dialog>

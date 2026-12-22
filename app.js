@@ -120,12 +120,12 @@ const views = {
       return `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}" style="top:${a * 52 / 60}px;height:${h}px;left:${x.lane / x.of * 100}%;width:${100 / x.of}%">${esc(x.e.title)}${h > 40 ? `<small>${time(x.e.start)}</small>` : ''}</button>`; }).join('')}${k === t ? '<div class="line" id="line"></div>' : ''}</div>`).join('');
     const goals = goalsIn(start);
     const panel = `<aside class="goals ${goalsOpen ? 'open' : ''}" aria-label="Weekly goals"><div class="head"><h2>Weekly goals</h2><button data-act="goals" aria-expanded="${goalsOpen}">${goalsOpen ? 'Hide' : goals.length ? `${goals.filter(g => g.done).length} of ${goals.length} done` : 'Show'}</button></div><div class="body">${goals.map(g => `<div class="goal ${g.done ? 'done' : ''}"><label class="box"><input type="checkbox" data-gdone="${g.id}" id="g-${g.id}" ${g.done ? 'checked' : ''} aria-label="Done: ${esc(g.text)}"></label><button data-goal="${g.id}">${esc(g.text)}</button></div>`).join('') || '<p>Pick up to three things that matter this week.</p>'}${goals.length < 3 ? '<button data-act="goal">Add goal</button>' : ''}</div></aside>`;
-    return `${panel}<div class="wk" id="wk" tabindex="0" aria-label="Week by hour"><div class="wkin"><div class="wh corner"></div>${heads}<div class="hours">${[...Array(23)].map((_, i) => `<span style="top:${(i + 1) * 52}px">${time(clock((i + 1) * 60))}</span>`).join('')}</div>${cols}</div></div>`;
+    return `${panel}<div class="wk" id="wk" tabindex="0" aria-label="Week by hour"><div class="wkin"><div class="wh corner"><button data-act="goals" aria-expanded="${goalsOpen}">Goals${goals.length ? `<small>${goals.filter(g => g.done).length}/${goals.length}</small>` : ''}</button></div>${heads}<div class="hours">${[...Array(23)].map((_, i) => `<span style="top:${(i + 1) * 52}px">${time(clock((i + 1) * 60))}</span>`).join('')}</div>${cols}</div></div>`;
   },
   todo() {
     const t = today(), all = [...S.tasks].sort(rank), open = all.filter(x => !x.done), done = all.filter(x => x.done);
     const groups = [['Overdue', open.filter(x => x.due && x.due < t)], ['Today', open.filter(x => x.due === t)], ['Coming up', open.filter(x => x.due > t)], ['Any time', open.filter(x => !x.due)], ['Done', done]].filter(g => g[1].length);
-    return `<form class="quick" id="quick"><input id="qkTitle" maxlength="200" placeholder="Add a to-do" aria-label="New to-do" autocomplete="off"><button class="main">Add</button><button type="button" data-act="focus">Focus timer</button></form>
+    return `<form autocomplete="off" class="quick" id="quick"><input id="qkTitle" maxlength="200" placeholder="Add a to-do" aria-label="New to-do" autocomplete="off"><button class="main">Add</button><button type="button" data-act="focus">Focus timer</button></form>
       ${groups.map(([n, x]) => `<section><div class="head"><h2>${n}</h2>${n === 'Done' ? '<button data-act="sweep">Clear done</button>' : ''}</div><div class="rows">${x.map(y => taskRow(y)).join('')}</div></section>`).join('') || '<p class="none">Your list is clear. Type above to add something.</p>'}`;
   },
   library() {
@@ -134,14 +134,14 @@ const views = {
     const shelf = list => `<div class="shelf">${list.map(b => `<button class="book" data-book="${b.id}">${cover(b)}${b.shelf === 'done' ? `${rating(b.stars)}${b.note ? `<span class="said">${esc(b.note)}</span>` : ''}` : ''}</button>`).join('')}</div>`;
     return part('Currently reading', on('now').length ? `<div class="reading">${on('now').map(b => `<div class="now"><button class="book" data-book="${b.id}" aria-label="Edit ${esc(b.title)}">${cover(b)}</button><div><h3>${esc(b.title)}</h3><p>${esc(b.author)}</p>
         ${b.pages ? `<div class="bar" role="img" aria-label="${Math.round(b.page / b.pages * 100)}% read"><i style="width:${Math.min(100, b.page / b.pages * 100)}%"></i></div>` : ''}
-        <label>Page <input type="number" inputmode="numeric" min="0" id="pg-${b.id}" data-page="${b.id}" value="${b.page || ''}" placeholder="0">${b.pages ? ` of ${b.pages}` : ''}</label><button data-finish="${b.id}">Finished</button></div></div>`).join('')}</div>` : '<p class="none">Nothing on the go. Press + to add a book.</p>')
+        <label>Page <input type="number" autocomplete="off" inputmode="numeric" min="0" id="pg-${b.id}" data-page="${b.id}" value="${b.page || ''}" placeholder="0">${b.pages ? ` of ${b.pages}` : ''}</label><button data-finish="${b.id}">Finished</button></div></div>`).join('')}</div>` : '<p class="none">Nothing on the go. Press + to add a book.</p>')
       + (on('want').length ? part('Want to read', shelf(on('want'))) : '') + (done.length ? part('Finished', shelf(done)) : '');
   },
   notes() {
     const n = S.notes.find(x => x.id === noteId);
     if (!S.tabs.some(t => t.id === noteTab)) noteTab = '';
     return `<div class="notes ${n ? 'open' : ''}">${side(S.tabs.map(t => [t.id, t.name, S.notes.filter(x => x.tab === t.id).length]), noteTab, '<button data-act="tab">Add tab</button>', noteTab ? '<button data-act="tabedit">Edit tab</button>' : '')}<div class="list"><div class="rows" id="ntRows">${noteRows()}</div></div>
-      <div class="edit">${n ? `<div class="acts"><button class="icon back" data-act="back" aria-label="All notes">${svg(icons.prev)}</button>${S.tabs.length ? `<select id="ntTab" aria-label="Tab"><option value="">No tab</option>${S.tabs.map(t => `<option value="${t.id}" ${t.id === n.tab ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : ''}<span></span><button data-act="pin" aria-pressed="${n.pin}">${n.pin ? 'Unpin' : 'Pin'}</button><button class="danger" data-act="notedel">Delete</button></div><input id="ntTitle" maxlength="120" placeholder="Title" aria-label="Note title" value="${esc(n.title)}" autocomplete="off"><textarea id="ntBody" maxlength="60000" placeholder="Write anything" aria-label="Note"></textarea>` : '<p class="none">Pick a note, or press + to start one.</p>'}</div></div>`;
+      <div class="edit">${n ? `<div class="acts"><button class="icon back" data-act="back" aria-label="All notes">${svg(icons.prev)}</button>${S.tabs.length ? `<select id="ntTab" autocomplete="off" aria-label="Tab"><option value="">No tab</option>${S.tabs.map(t => `<option value="${t.id}" ${t.id === n.tab ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : ''}<span></span><button data-act="pin" aria-pressed="${n.pin}">${n.pin ? 'Unpin' : 'Pin'}</button><button class="danger" data-act="notedel">Delete</button></div><input id="ntTitle" maxlength="120" placeholder="Title" aria-label="Note title" value="${esc(n.title)}" autocomplete="off"><textarea id="ntBody" autocomplete="off" maxlength="60000" placeholder="Write anything" aria-label="Note"></textarea>` : '<p class="none">Pick a note, or press + to start one.</p>'}</div></div>`;
   },
 };
 // Note tabs in a list beside the notes. On a phone it's one button that opens the list.
@@ -171,7 +171,8 @@ const names = { today: 'Today', week: 'Week', todo: 'To-do', notes: 'Notes', lib
 function draw() {
   const box = $('view'), wk = $('wk'), pos = wk && [wk.scrollTop, wk.scrollLeft], top = box.scrollTop, same = box.dataset.v === view;
   const start = weekOf(cur), end = plus(start, 6);
-  $('title').textContent = view === 'week' ? `${say(start, { month: 'short', day: 'numeric' })} to ${say(end, start.slice(0, 7) === end.slice(0, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}` : names[view];
+  $('page').dataset.v = view;
+  $('title').innerHTML = view === 'week' ? `<span class="slim">${say(cur, { month: 'long' })}${svg(icons.down)}</span><span class="wide">${say(start, { month: 'short', day: 'numeric' })} to ${say(end, start.slice(0, 7) === end.slice(0, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}</span>` : names[view];
   $('nav').innerHTML = Object.keys(names).map(v => `<button data-view="${v}" ${v === view ? 'aria-current="page"' : ''}>${svg(icons[v])}${names[v]}</button>`).join('');
   $('add').setAttribute('aria-label', { todo: 'Add to-do', notes: 'Add note', library: 'Add book' }[view] || 'Add event');
   $('step').hidden = view !== 'week'; $('jump').value = cur;
@@ -386,6 +387,7 @@ $('view').addEventListener('input', ev => {
 // ---- header, search, settings ----
 for (const k of ['prev', 'next', 'find', 'gear', 'add']) $(k).innerHTML = svg(icons[k]);
 const step = n => { cur = plus(cur, 7 * n); draw(); };
+$('jump').onclick = () => { try { $('jump').showPicker(); } catch { /* the browser opens it by itself */ } };
 $('jump').onchange = () => { if ($('jump').value) { cur = $('jump').value; weekSeen = ''; draw(); } };
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('now').onclick = () => { cur = today(); weekSeen = ''; draw(); };
 $('add').onclick = () => view === 'todo' ? openTask(null) : view === 'notes' ? acts.note() : view === 'library' ? openBook(null) : acts.event();
