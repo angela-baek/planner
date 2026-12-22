@@ -276,6 +276,7 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('button,.col'); if (!b) return; const d = b.dataset;
   if ('close' in d) b.closest('dialog').close();
   else if (d.view) go(d.view);
+  else if (d.look) { look(d.look); try { localStorage.setItem('planner-look', d.look); } catch { /* lasts until the page closes */ } }
   else if (d.act) acts[d.act]();
   else if (d.ev) { $('fdDlg').close(); openEvent(S.events.find(e => e.id === d.ev), d.on); }
   else if (d.task) { $('fdDlg').close(); openTask(S.tasks.find(t => t.id === d.task)); }
@@ -316,6 +317,27 @@ function search() {
   $('fdOut').innerHTML = out.join('') || (q ? '<p class="none">Nothing found.</p>' : '');
 }
 $('fdText').oninput = search;
+// Color schemes: name, label, menu color, swatches. The choice is kept on this device, apart from the planner itself.
+const looks = [
+  ['tulip', 'Pink and green', '#edf5d3', '#cfe08a #edf5d3 #e1666a'],
+  ['coast', 'Aqua Splash Coastal', '#85ced1', '#85ced1 #2a6f77 #f4efe6 #e8c9a0 #1e3a40'],
+  ['combo', 'Aqua Splash Combo', '#f3e5ab', '#85ced1 #f3e5ab #0b6e6b'],
+  ['soda', 'Soda', '#fadada', '#17a1cf #81bac2 #fadada #e2837d #dd4350'],
+  ['oxide', 'Aqua and Red Oxide', '#85ced1', '#85ced1 #5c1e1e #a8957c #ece6da'],
+  ['blue', 'The Blue Edit', '#0b1f3b', '#0b1f3b #f4f1ea #bfd3e6'],
+  ['fig', 'Fig', '#473439', '#473439 #5b2018 #efe7ca #4d3219'],
+  ['cafe', 'Paprika Cafe', '#e5a657', '#b53324 #e5a657 #dfbc94 #f5e2ce'],
+  ['fruit', 'Fruit Stand', '#f7dcad', '#f7dcad #b83e4b #736428 #93a29d'],
+  ['lemon', 'Limoncello', '#b3d9e0', '#edd5c0 #b3d9e0 #92ada4 #f2d6a1 #f1a805'],
+  ['pear', 'Mulberry and Pear', '#fed6dc', '#35141d #662643 #fed6dc #c8c25f #edecbb'],
+];
+$('looks').innerHTML = looks.map(([k, name, , c]) => `<button type="button" data-look="${k}"><span>${c.split(' ').map(x => `<i style="background:${x}"></i>`).join('')}</span>${name}</button>`).join('');
+function look(k) {
+  const on = looks.find(l => l[0] === k) || looks[0];
+  document.documentElement.dataset.look = on[0]; document.querySelector('meta[name=theme-color]').content = on[2];
+  for (const b of $('looks').children) b.setAttribute('aria-pressed', b.dataset.look === on[0]);
+}
+look(document.documentElement.dataset.look);
 $('gear').onclick = () => { $('stWeek').value = S.weekStart; $('stText').value = ''; $('stMsg').textContent = ''; $('stDlg').showModal(); };
 $('stWeek').onchange = () => { S.weekStart = +$('stWeek').value; weekSeen = ''; commit(); };
 $('stCopy').onclick = async () => {
