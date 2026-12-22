@@ -26,6 +26,10 @@
 :root[data-look=emerald]{--frame:#0f5b4a;--navink:#f7efdc;--act:#c9a24b;--onact:#2c2006;--paper:#fafdfb;--soft:#e6f1eb;--line:#d2e4db;--sky:#f0c9c4;--ink:#0f3a30;--dim:#48635a;--red:#0f5b4a;--on:#ffffff;--lead:#ffffff;--pop:#c9a24b;--onpop:#2c2006;--mark:#a87f2a;--deep:#0f5b4a}
 :root[data-look=desert]{--frame:#f2b79a;--navink:#45202f;--act:#7b3f61;--onact:#ffffff;--paper:#fffbf7;--soft:#fdeede;--line:#f5dcc7;--sky:#f6d9a8;--ink:#42202f;--dim:#74535a;--red:#ba4f2f;--on:#ffffff;--lead:#ffffff;--pop:#7b3f61;--onpop:#ffffff;--mark:#c75b39;--deep:#a14424}
 :root[data-look=noir]{--frame:#1d1b20;--navink:#f3ebdf;--act:#b89b72;--onact:#1d1b20;--paper:#fdfcfa;--soft:#f3ede4;--line:#e6ddd0;--sky:#e0d0b8;--ink:#1d1b20;--dim:#625b56;--red:#1d1b20;--on:#ffffff;--lead:#ffffff;--pop:#b5455a;--onpop:#ffffff;--mark:#b5455a;--deep:#98344a}
+:root[data-look=blackcherry]{--frame:#3b0d1e;--navink:#f7e6ea;--act:#d98ca0;--onact:#2e0815;--paper:#fdf9fa;--soft:#f5e8eb;--line:#ebd5d9;--sky:#3b0d1e;--ink:#35101e;--dim:#6f4f59;--red:#8e2a4a;--on:#ffffff;--lead:#ffffff;--pop:#d98ca0;--onpop:#2e0815;--mark:#b04a69;--deep:#8e2a4a;--onsky:#ffffff}
+:root[data-look=forest]{--frame:#14322b;--navink:#eaf2ea;--act:#c08a4a;--onact:#1a1206;--paper:#fafcfa;--soft:#e8efe8;--line:#d5e0d6;--sky:#14322b;--ink:#14322b;--dim:#4b6157;--red:#3f6b57;--on:#ffffff;--lead:#ffffff;--pop:#c08a4a;--onpop:#1a1206;--mark:#a87434;--deep:#2f5c49;--onsky:#ffffff}
+:root[data-look=deepsea]{--frame:#0c2d48;--navink:#e9f3f8;--act:#e08e79;--onact:#2a0f08;--paper:#f9fcfd;--soft:#e6f0f4;--line:#cbdde6;--sky:#0c2d48;--ink:#0c2d48;--dim:#48606f;--red:#1f6f8b;--on:#ffffff;--lead:#ffffff;--pop:#e08e79;--onpop:#2a0f08;--mark:#cf7059;--deep:#1a627c;--onsky:#ffffff}
+:root[data-look=plum]{--frame:#3c2a45;--navink:#f3ecf5;--act:#b9a06a;--onact:#241a08;--paper:#fcfafd;--soft:#f1eaf3;--line:#e0d5e4;--sky:#3c2a45;--ink:#33233b;--dim:#665670;--red:#7d5a86;--on:#ffffff;--lead:#ffffff;--pop:#b9a06a;--onpop:#241a08;--mark:#98803f;--deep:#6e4b78;--onsky:#ffffff}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -57,6 +61,7 @@ main{flex:1;overflow:auto;padding:0 22px 28px;overscroll-behavior:contain}
 
 #focus{display:flex;align-items:center;gap:8px;margin:0 22px 10px;padding:8px 8px 8px 16px;border-radius:16px;background:var(--sky)}
 #focus b{font:600 24px/1 Gabarito,sans-serif;font-variant-numeric:tabular-nums}#focus span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#focus button{background:var(--paper)}
+.goals,#focus,.filters button[aria-pressed=true]{color:var(--onsky,var(--ink))}.goals button,#focus button{color:var(--ink)}
 .goals{order:1;flex:none;width:240px;margin:0 22px 22px;padding:14px 16px 16px;border-radius:20px;background:var(--sky);overflow:auto;align-self:flex-start;max-height:calc(100% - 22px)}
 .goals .head{margin:0}.goals .head button{display:none}.goals .body{display:grid;gap:8px;padding-top:6px}.goals button{background:var(--paper)}
 .goal{display:flex;background:var(--paper);border-radius:12px;padding-right:12px}.goal .box{margin:0}.goal button{flex:1;background:none;padding:10px 0;text-align:start;font-weight:500;line-height:1.35;overflow-wrap:anywhere}.goal.done button{text-decoration:line-through;color:var(--dim)}
