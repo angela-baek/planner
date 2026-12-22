@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My planner</title>
+<meta name="claude:search" content="A personal planner app with a monthly calendar, a weekly calendar by hour, a to-do list, notes, habits weekly goals, a focus timer and countdowns. A person adds events, ticks off tasks and writes notes. Calm pale grey-blue frame with white pages and small orange accents. Also called a diary, agenda, organiser or bullet journal.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#cdd0db">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planner">
+</head>
+<body>
+<div id="app">
+  <nav id="nav" aria-label="Views"></nav>
+  <div id="page">
+    <header>
+      <h1 id="title"></h1>
+      <div id="step" class="step">
+        <button id="prev" class="icon" aria-label="Previous"></button>
+        <button id="now">Today</button>
+        <button id="next" class="icon" aria-label="Next"></button>
+      </div>
+      <div class="tools">
+        <button id="find" class="icon" aria-label="Search"></button>
+        <button id="gear" class="icon" aria-label="Settings and backup"></button>
+        <button id="add" class="icon main" aria-label="Add event"></button>
+      </div>
+    </header>
+    <p id="sample" hidden>These are examples. <button id="clear">Clear them</button></p>
+    <div id="focus" hidden><b id="fcLeft" role="timer"></b><span id="fcName"></span><button id="fcHold">Pause</button><button id="fcStop">Stop</button></div>
+    <main id="view" tabindex="-1"></main>
+  </div>
+</div>
+
+<dialog id="evDlg" aria-labelledby="evHead">
+  <form id="evForm" novalidate>
+    <h2 id="evHead">New event</h2>
+    <label>Title <input id="evTitle" maxlength="120" autocomplete="off" placeholder="What's happening?"></label>
+    <label class="tick"><input type="checkbox" id="evAll"> All day</label>
+    <div class="two">
+      <label>Date <input type="date" id="evDate"></label>
+      <label id="evLastBox">Last day <input type="date" id="evLast"></label>
+    </div>
+    <div class="two" id="evTimes">
+      <label>Starts <input type="time" id="evStart"></label>
+      <label>Ends <input type="time" id="evEnd"></label>
+    </div>
+    <div class="two">
+      <label>Repeats <select id="evRepeat"><option value="">Never</option><option value="day">Every day</option><option value="week">Every week</option><option value="month">Every month</option><option value="year">Every year</option></select></label>
+      <label id="evUntilBox">Until (optional) <input type="date" id="evUntil"></label>
+    </div>
+    <fieldset id="evColors"><legend>Color</legend></fieldset>
+    <label>Details <textarea id="evNote" rows="2" maxlength="2000"></textarea></label>
+    <label class="tick"><input type="checkbox" id="evCount"> Show a countdown on the Today page</label>
+    <p class="err" id="evErr" role="alert"></p>
+    <div class="acts"><button type="button" id="evDel" class="danger">Delete</button><button type="button" id="evSkip" class="danger">Delete this one only</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="tkDlg" aria-labelledby="tkHead">
+  <form id="tkForm" novalidate>
+    <h2 id="tkHead">Edit to-do</h2>
+    <label>To-do <input id="tkTitle" maxlength="200" autocomplete="off"></label>
+    <div class="two">
+      <label>Due date (optional) <input type="date" id="tkDue"></label>
+      <label>List <input id="tkList" maxlength="40" list="lists" autocomplete="off" placeholder="Personal"></label>
+    </div>
+    <label class="tick"><input type="checkbox" id="tkStar"> Important</label>
+    <button type="button" id="tkFocus">Start a focus timer</button>
+    <div class="acts"><button type="button" id="tkDel" class="danger">Delete</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+  </form>
+</dialog>
+<datalist id="lists"></datalist>
+
+<dialog id="glDlg" aria-labelledby="glHead">
+  <form id="glForm" novalidate>
+    <h2 id="glHead">New goal</h2>
+    <label>Goal for this week <input id="glText" maxlength="80" autocomplete="off" placeholder="Finish my essay draft"></label>
+    <div class="acts"><button type="button" id="glDel" class="danger">Delete</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="tbDlg" aria-labelledby="tbHead">
+  <form id="tbForm" novalidate>
+    <h2 id="tbHead">New tab</h2>
+    <label>Tab name <input id="tbName" maxlength="30" autocomplete="off" placeholder="A club or a subject"></label>
+    <div class="acts"><button type="button" id="tbDel" class="danger">Delete tab</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="fcDlg" aria-labelledby="fcHead">
+  <form id="fcForm" novalidate>
+    <h2 id="fcHead">Focus timer</h2>
+    <p id="fcTask"></p>
+    <div class="acts" id="fcSets"></div>
+    <label>Minutes <input type="number" id="fcMin" min="1" max="180" inputmode="numeric"></label>
+    <div class="acts"><span></span><button type="button" data-close>Cancel</button><button class="main">Start</button></div>
+  </form>
+</dialog>
+
+<dialog id="hbDlg" aria-labelledby="hbHead">
+  <form id="hbForm" novalidate>
+    <h2 id="hbHead">New habit</h2>
+    <label>Habit <input id="hbName" maxlength="60" autocomplete="off" placeholder="Read for 20 minutes"></label>
+    <div class="acts"><button type="button" id="hbDel" class="danger">Delete</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="fdDlg" aria-label="Search">
+  <label>Search events, to-dos and notes <input type="search" id="fdText" autocomplete="off"></label>
+  <div id="fdOut" class="rows"></div>
+  <div class="acts"><span></span><button type="button" data-close>Close</button></div>
+</dialog>
+
+<dialog id="stDlg" aria-labelledby="stHead">
+  <h2 id="stHead">Settings and backup</h2>
+  <label>Week starts on <select id="stWeek"><option value="0">Sunday</option><option value="1">Monday</option></select></label>
+  <p>Your planner is saved on this device only, so copy a backup now and then. A backup is text you can keep somewhere safe or paste into another device.</p>
+  <div class="acts"><button type="button" id="stCopy">Copy backup</button></div>
+  <label>Restore from a backup <textarea id="stText" rows="3" placeholder="Paste a backup here"></textarea></label>
+  <p id="stMsg" role="status"></p>
+  <div class="acts"><button type="button" id="stLoad">Replace my planner with this</button><span></span><button type="button" data-close>Close</button></div>
+</dialog>
+
+<div id="toast" role="status" hidden><span></span> <button>Undo</button></div>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

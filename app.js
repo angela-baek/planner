@@ -1,0 +1,373 @@
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const icons = {
+  today: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0',
+  month: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', week: 'M4 4h16v16H4zM9.3 4v16M14.6 4v16M4 9h5M14.6 13H20',
+  todo: 'M4 6l2 2 3-4M4 15l2 2 3-4M13 7h7M13 16h7', notes: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
+  prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', find: 'M4 11a7 7 0 1 0 14 0 7 7 0 0 0-14 0M16 16l5 5',
+  gear: 'M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
+  add: 'M12 5v14M5 12h14', star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.200l-5.600 3.100 1.200-6.300L3 9.600l6.300-.8z',
+};
+
+// Dates are kept as local "YYYY-MM-DD" text, so time zones never shift a day.
+const p2 = n => String(n).padStart(2, '0');
+const key = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const date = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const plus = (k, n) => { const d = date(k); d.setDate(d.getDate() + n); return key(d); };
+const gap = (a, b) => Math.round((date(b) - date(a)) / 864e5);
+const today = () => key(new Date());
+const say = (k, o) => date(k).toLocaleDateString('en', o);
+const short = k => k === today() ? 'Today' : k === plus(today(), 1) ? 'Tomorrow' : k === plus(today(), -1) ? 'Yesterday' : say(k, { weekday: 'short', month: 'short', day: 'numeric' });
+const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const clock = n => `${p2(Math.floor(n / 60))}:${p2(n % 60)}`;
+const time = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + p2(m) : ''} ${h % 24 < 12 ? 'AM' : 'PM'}`; };
+const id = () => crypto.randomUUID();
+const weekOf = k => plus(k, -((date(k).getDay() - S.weekStart + 7) % 7));
+const monthEnd = d => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+
+function examples() {
+  const t = today(), d = n => plus(t, n);
+  const ev = (i, title, date, start, end, color, more) => ({ id: 'ex-e' + i, title, date, start, end, color, ...more });
+  return Store.check({
+    events: [
+      ev(2, 'Lunch with a friend', t, '12:30', '13:30', 0),
+      ev(3, 'Study time', d(-7), '15:00', '17:00', 1, { repeat: 'week' }), ev(4, 'Dentist', d(1), '10:00', '11:00', 2),
+      ev(5, 'Movie night', d(2), '19:00', '21:30', 3), ev(6, 'Weekend trip', d(12), '', '', 2, { last: d(14), count: true }),
+      ev(7, 'Yoga class', d(-1), '18:00', '19:00', 4, { repeat: 'week' }),
+    ],
+    tasks: [
+      { id: 'ex-t1', title: 'Pay phone bill', due: t, list: 'Home', star: true }, { id: 'ex-t2', title: 'Buy groceries', due: t, list: 'Home' },
+      { id: 'ex-t3', title: 'Book train tickets', due: d(4), list: 'Personal' }, { id: 'ex-t4', title: 'Pick a new book to read', list: 'Personal' },
+      { id: 'ex-t5', title: 'Water the plants', due: t, list: 'Home', done: true },
+    ],
+    notes: [{ id: 'ex-n1', tab: 'ex-b1', title: 'Packing list', body: 'Charger\nToothbrush\nWarm socks\nBook for the train', pin: true, at: Date.now() }, { id: 'ex-n2', title: 'Gift ideas', body: 'Candle\nPhoto frame', at: Date.now() - 864e5 }],
+    goals: [{ id: 'ex-g1', week: t, text: 'Finish the essay draft' }, { id: 'ex-g2', week: t, text: 'Cook at home twice', done: true }],
+    tabs: [{ id: 'ex-b1', name: 'Travel' }, { id: 'ex-b2', name: 'Book club' }],
+    habits: [{ id: 'ex-h1', name: 'Drink enough water', days: [d(-1), d(-2), d(-3), d(-5)] }, { id: 'ex-h2', name: 'Read for 20 minutes', days: [t, d(-1), d(-3)] }],
+  });
+}
+
+let S = Store.load() || examples();
+let view = 'today', cur = today(), noteId = '', noteTab = '', filter = '', weekSeen = '', undoData = '', timer = 0, warned = false;
+
+// ---- saving ----
+function store() {
+  if (!Store.save(S) && !warned) { warned = true; toast('This browser is not letting the planner save.'); }
+}
+function commit() { store(); draw(); }
+function remove(what, fn) { const before = JSON.stringify(S); fn(); commit(); toast(what, before); }
+function toast(text, before = '') {
+  undoData = before; $('toast').firstElementChild.textContent = text; $('toast').lastElementChild.hidden = !before;
+  $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => { $('toast').hidden = true; }, 7000);
+}
+$('toast').lastElementChild.onclick = () => { S = Store.check(JSON.parse(undoData)); $('toast').hidden = true; commit(); };
+
+// ---- events ----
+function startsOn(e, k) {
+  if (k < e.date || (e.until && k > e.until) || e.skip.includes(k)) return false;
+  if (k === e.date) return true;
+  const a = date(e.date), b = date(k), sameDay = b.getDate() === Math.min(a.getDate(), monthEnd(b));
+  return e.repeat === 'day' || (e.repeat === 'week' && a.getDay() === b.getDay()) || (e.repeat === 'month' && sameDay)
+    || (e.repeat === 'year' && a.getMonth() === b.getMonth() && sameDay);
+}
+// The start day of the occurrence that covers day k, or ''.
+function occurrence(e, k) {
+  if (k < e.date) return '';
+  if (!e.repeat) return k <= (e.last || e.date) && startsOn(e, e.date) ? e.date : '';
+  const len = e.last ? gap(e.date, e.last) : 0;
+  for (let i = 0; i <= len; i++) { const s = plus(k, -i); if (startsOn(e, s)) return s; }
+  return '';
+}
+const eventsOn = k => S.events.map(e => ({ e, on: occurrence(e, k) })).filter(x => x.on)
+  .sort((a, b) => a.e.start.localeCompare(b.e.start) || a.e.title.localeCompare(b.e.title));
+const tasksOn = k => S.tasks.filter(t => t.due === k);
+const when = e => e.start ? `${time(e.start)} to ${time(e.end)}` : 'All day';
+function countdowns() {
+  const t = today();
+  return S.events.filter(e => e.count).map(e => {
+    for (let i = 0, k = t > e.date ? t : e.date; i < 367; i++, k = plus(k, 1)) {
+      const on = occurrence(e, k); if (on) return { e, on, n: Math.max(0, gap(t, on)) };
+      if (!e.repeat) break;
+    }
+  }).filter(Boolean).sort((a, b) => a.n - b.n);
+}
+
+// ---- pieces ----
+const eventRow = ({ e, on }) => `<div class="row"><span class="dot k${e.color}"></span><button class="t" data-ev="${e.id}" data-on="${on}">${esc(e.title)}<small>${when(e)}${e.repeat ? ', repeats' : ''}</small></button></div>`;
+const taskRow = (t, plain) => `<div class="row ${t.done ? 'done' : ''}"><label class="box"><input type="checkbox" data-done="${t.id}" id="d-${t.id}" ${t.done ? 'checked' : ''} aria-label="Done: ${esc(t.title)}"></label><button class="t" data-task="${t.id}">${esc(t.title)}<small>${t.due && !plain ? `<span class="${t.due < today() && !t.done ? 'late' : ''}">${short(t.due)}</span>, ` : ''}${esc(t.list)}</small></button>${t.star ? `<span class="star" role="img" aria-label="Important">${svg(icons.star)}</span>` : ''}</div>`;
+const rank = (a, b) => a.done - b.done || b.star - a.star || (a.due || '9').localeCompare(b.due || '9');
+
+function streak(h) {
+  let k = today(), n = 0; if (!h.days.includes(k)) k = plus(k, -1);
+  while (h.days.includes(k)) { n++; k = plus(k, -1); }
+  return n;
+}
+
+const views = {
+  today() {
+    const t = today(), ev = eventsOn(t), due = S.tasks.filter(x => x.due && (x.due === t || (x.due < t && !x.done))).sort(rank), soon = countdowns();
+    const left = due.filter(x => !x.done).length, wk = weekOf(t);
+    return `<div class="today"><div><div class="leaf"><b>${date(t).getDate()}</b><p>${say(t, { weekday: 'long' })}<br>${say(t, { month: 'long', year: 'numeric' })}</p>
+      ${soon.length ? `<ul>${soon.map(c => `<li><button data-ev="${c.e.id}" data-on="${c.on}"><span>${esc(c.e.title)}</span><span>${c.n ? `${c.n} day${c.n > 1 ? 's' : ''}` : 'Now'}</span></button></li>`).join('')}</ul>` : ''}</div>
+      <section class="habits"><div class="head"><h2>Habits</h2><button data-act="habit">Add habit</button></div>${S.habits.map(h => { const n = streak(h); return `<div class="habit"><div class="head"><button data-habit="${h.id}">${esc(h.name)}</button><small>${n ? `${n} day${n > 1 ? 's' : ''} in a row` : ''}</small></div><div class="week7">${[...Array(7)].map((_, i) => { const k = plus(wk, i); return `<button data-hday="${h.id}" data-k="${k}" aria-pressed="${h.days.includes(k)}" aria-label="${esc(h.name)}, ${say(k, { weekday: 'long' })}" ${k > t ? 'disabled' : ''}>${say(k, { weekday: 'short' })}</button>`; }).join('')}</div></div>`; }).join('') || '<p class="none">Add something you want to do every day, then tap each day you do it.</p>'}</section></div>
+      <div><section><div class="head"><h2>Schedule</h2><button data-act="event">Add event</button></div><div class="rows">${ev.map(eventRow).join('') || '<p class="none">Nothing planned today.</p>'}</div></section>
+      <section><div class="head"><h2>${left ? `${left} to do` : 'To do'}</h2><button data-act="task">Add to-do</button></div><div class="rows">${due.map(x => taskRow(x, x.due === t)).join('') || '<p class="none">Nothing due today.</p>'}</div></section></div></div>`;
+  },
+  month() {
+    const first = cur.slice(0, 8) + '01', start = weekOf(first), t = today(), days = [...Array(42)].map((_, i) => plus(start, i));
+    const cell = k => {
+      const items = [...eventsOn(k).map(x => `<span class="chip k${x.e.color}">${esc(x.e.title)}</span>`), ...tasksOn(k).map(x => `<span class="chip task ${x.done ? 'done' : ''}">${esc(x.title)}</span>`)];
+      const show = items.length > 3 ? 2 : 3;
+      return `<button class="day ${k.slice(0, 7) !== cur.slice(0, 7) ? 'out' : ''} ${k === t ? 'is' : ''} ${k === cur ? 'sel' : ''}" data-day="${k}" aria-pressed="${k === cur}" aria-label="${say(k, { weekday: 'long', month: 'long', day: 'numeric' })}, ${items.length} items"><b>${date(k).getDate()}</b>${items.slice(0, show).join('')}${items.length > show ? `<span class="more">+${items.length - show}</span>` : ''}</button>`;
+    };
+    const ev = eventsOn(cur), tk = tasksOn(cur).sort(rank);
+    return `<div class="month"><div class="grid">${days.slice(0, 7).map(k => `<i>${say(k, { weekday: 'short' })}</i>`).join('')}${days.map(cell).join('')}</div>
+      <section><div class="head"><h2>${say(cur, { weekday: 'long', month: 'short', day: 'numeric' })}</h2></div><div class="rows">${ev.map(eventRow).join('')}${tk.map(x => taskRow(x, true)).join('')}${ev.length + tk.length ? '' : '<p class="none">Nothing planned.</p>'}</div><p><button data-act="event">Add event</button> <button data-act="task">Add to-do</button></p></section></div>`;
+  },
+  week() {
+    const start = weekOf(cur), t = today(), days = [...Array(7)].map((_, i) => plus(start, i));
+    const heads = days.map(k => `<div class="wh ${k === t ? 'is' : ''}"><span>${say(k, { weekday: 'short' })} <b>${date(k).getDate()}</b></span>${eventsOn(k).filter(x => !x.e.start).map(x => `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}">${esc(x.e.title)}</button>`).join('')}${tasksOn(k).filter(x => !x.done).map(x => `<button data-task="${x.id}">☐ ${esc(x.title)}</button>`).join('')}</div>`).join('');
+    const cols = days.map(k => `<div class="col ${k === t ? 'is' : ''}" data-col="${k}">${lanes(eventsOn(k).filter(x => x.e.start)).map(x => {
+      const a = mins(x.e.start), h = Math.max(24, (mins(x.e.end) - a) * 52 / 60);
+      return `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}" style="top:${a * 52 / 60}px;height:${h}px;left:${x.lane / x.of * 100}%;width:${100 / x.of}%">${esc(x.e.title)}${h > 40 ? `<small>${time(x.e.start)}</small>` : ''}</button>`; }).join('')}${k === t ? '<div class="line" id="line"></div>' : ''}</div>`).join('');
+    const goals = goalsIn(start);
+    return `<div class="goals" role="group" aria-label="Goals this week">${goals.map(g => `<div class="goal ${g.done ? 'done' : ''}"><label class="box"><input type="checkbox" data-gdone="${g.id}" id="g-${g.id}" ${g.done ? 'checked' : ''} aria-label="Done: ${esc(g.text)}"></label><button data-goal="${g.id}">${esc(g.text)}</button></div>`).join('')}${goals.length < 3 ? `<button data-act="goal">${goals.length ? 'Add goal' : 'Add a goal for this week'}</button>` : ''}</div><div class="wk" id="wk" tabindex="0" aria-label="Week by hour"><div class="wkin"><div class="wh corner"></div>${heads}<div class="hours">${[...Array(23)].map((_, i) => `<span style="top:${(i + 1) * 52}px">${time(clock((i + 1) * 60))}</span>`).join('')}</div>${cols}</div></div>`;
+  },
+  todo() {
+    const lists = [...new Set(S.tasks.map(t => t.list))].sort(); if (!lists.includes(filter)) filter = '';
+    const t = today(), all = S.tasks.filter(x => !filter || x.list === filter).sort(rank), open = all.filter(x => !x.done), done = all.filter(x => x.done);
+    const groups = [['Overdue', open.filter(x => x.due && x.due < t)], ['Today', open.filter(x => x.due === t)], ['Coming up', open.filter(x => x.due > t)], ['Any time', open.filter(x => !x.due)], ['Done', done]].filter(g => g[1].length);
+    return `<form class="quick" id="quick"><input id="qkTitle" maxlength="200" placeholder="Add a to-do" aria-label="New to-do" autocomplete="off"><button class="main">Add</button></form>
+      <div class="filters">${(lists.length > 1 ? ['', ...lists] : []).map(l => `<button data-filter="${esc(l)}" aria-pressed="${l === filter}">${esc(l || 'All')}</button>`).join('')}<button data-act="focus">Focus timer</button></div>
+      ${groups.map(([n, x]) => `<section><div class="head"><h2>${n}</h2>${n === 'Done' ? '<button data-act="sweep">Clear done</button>' : ''}</div><div class="rows">${x.map(y => taskRow(y)).join('')}</div></section>`).join('') || '<p class="none">Your list is clear. Type above to add something.</p>'}`;
+  },
+  notes() {
+    const n = S.notes.find(x => x.id === noteId);
+    if (!S.tabs.some(t => t.id === noteTab)) noteTab = '';
+    return `<div class="notes ${n ? 'open' : ''}"><div class="filters">${S.tabs.length ? [{ id: '', name: 'All' }, ...S.tabs].map(t => `<button data-tab="${t.id}" aria-pressed="${t.id === noteTab}">${esc(t.name)}</button>`).join('') : ''}<button data-act="tab">Add tab</button>${noteTab ? '<button data-act="tabedit">Edit tab</button>' : ''}</div><div class="list"><div class="rows" id="ntRows">${noteRows()}</div></div>
+      <div class="edit">${n ? `<div class="acts"><button class="icon back" data-act="back" aria-label="All notes">${svg(icons.prev)}</button>${S.tabs.length ? `<select id="ntTab" aria-label="Tab"><option value="">No tab</option>${S.tabs.map(t => `<option value="${t.id}" ${t.id === n.tab ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : ''}<span></span><button data-act="pin" aria-pressed="${n.pin}">${n.pin ? 'Unpin' : 'Pin'}</button><button class="danger" data-act="notedel">Delete</button></div><input id="ntTitle" maxlength="120" placeholder="Title" aria-label="Note title" value="${esc(n.title)}" autocomplete="off"><textarea id="ntBody" maxlength="100000" placeholder="Write anything" aria-label="Note"></textarea>` : '<p class="none">Pick a note, or press + to start one.</p>'}</div></div>`;
+  },
+};
+const goalsIn = start => S.goals.filter(g => g.week >= start && g.week <= plus(start, 6));
+const noteRows = () => S.notes.filter(n => !noteTab || n.tab === noteTab).sort((a, b) => b.pin - a.pin || b.at - a.at).map(n => `<div class="row"><button class="t" data-note="${n.id}" ${n.id === noteId ? 'aria-current="true"' : ''}>${esc(n.title || 'Untitled')}<small>${n.pin ? 'Pinned. ' : ''}${esc(n.body.slice(0, 80)) || 'Empty'}</small></button></div>`).join('') || '<p class="none">No notes yet. Press + to start one.</p>';
+
+// Puts overlapping events side by side.
+function lanes(list) {
+  let group = [], ends = [], until = 0;
+  const close = () => { group.forEach(x => { x.of = ends.length; }); group = []; ends = []; };
+  for (const x of list) {
+    const a = mins(x.e.start), b = Math.max(mins(x.e.end), a + 28); if (a >= until) { close(); until = 0; }
+    let i = ends.findIndex(v => v <= a); if (i < 0) i = ends.length;
+    ends[i] = b; x.lane = i; group.push(x); until = Math.max(until, b);
+  }
+  close(); return list;
+}
+
+const typing = ['ntTitle', 'ntBody'];
+const names = { today: 'Today', month: 'Month', week: 'Week', todo: 'To-do', notes: 'Notes' };
+function draw() {
+  const box = $('view'), wk = $('wk'), pos = wk && [wk.scrollTop, wk.scrollLeft], top = box.scrollTop, same = box.dataset.v === view;
+  const start = weekOf(cur), end = plus(start, 6);
+  $('title').textContent = view === 'month' ? say(cur, { month: 'long', year: 'numeric' })
+    : view === 'week' ? `${say(start, { month: 'short', day: 'numeric' })} to ${say(end, start.slice(0, 7) === end.slice(0, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}` : names[view];
+  $('nav').innerHTML = Object.keys(names).map(v => `<button data-view="${v}" ${v === view ? 'aria-current="page"' : ''}>${svg(icons[v])}${names[v]}</button>`).join('');
+  $('step').hidden = view !== 'month' && view !== 'week';
+  $('sample').hidden = !Store.kinds.some(k => S[k].some(x => x.id.startsWith('ex-')));
+  $('lists').innerHTML = [...new Set(S.tasks.map(t => t.list))].map(l => `<option value="${esc(l)}">`).join('');
+  box.className = view === 'week' ? 'weekview' : ''; box.innerHTML = views[view](); box.dataset.v = view; box.scrollTop = same ? top : 0;
+  if (view === 'notes' && $('ntBody')) $('ntBody').value = S.notes.find(n => n.id === noteId).body;
+  if (view === 'week') {
+    const w = $('wk');
+    if (pos && weekSeen === start) [w.scrollTop, w.scrollLeft] = pos;
+    else { const hour = today() >= start && today() <= end ? Math.max(0, new Date().getHours() - 2) : 7; w.scrollTop = Math.min(hour, 7) * 52 + (hour > 10 ? (hour - 7) * 52 : 0); w.scrollLeft = w.querySelector(`[data-col="${cur}"]`).offsetLeft - 58; }
+    weekSeen = start; tickLine();
+  }
+}
+function tickLine() { const l = $('line'), n = new Date(); if (l) l.style.top = (n.getHours() * 60 + n.getMinutes()) * 52 / 60 + 'px'; }
+function go(v) { view = v; weekSeen = ''; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); draw(); }
+
+// ---- event form ----
+let editing = null, occ = '';
+function form() { const all = $('evAll').checked; $('evTimes').hidden = all; $('evLastBox').hidden = !all; $('evUntilBox').hidden = !$('evRepeat').value; }
+function openEvent(e, on, at) {
+  editing = e || null; occ = on || '';
+  const n = new Date(), a = at ?? Math.min(22, n.getHours() + 1) * 60;
+  const v = e || { title: '', date: on, last: '', start: clock(a), end: clock(Math.min(a + 60, 1440)), repeat: '', until: '', color: 1, note: '', count: false };
+  $('evHead').textContent = e ? 'Edit event' : 'New event'; $('evTitle').value = v.title; $('evDate').value = v.date; $('evLast').value = v.last || v.date;
+  $('evAll').checked = !v.start; $('evStart').value = v.start || '09:00'; $('evEnd').value = (v.end || '10:00').replace('24:', '00:');
+  $('evRepeat').value = v.repeat; $('evUntil').value = v.until; $('evNote').value = v.note; $('evCount').checked = v.count; $('evErr').textContent = '';
+  document.querySelector(`[name=color][value="${v.color}"]`).checked = true;
+  $('evDel').hidden = !e; $('evDel').textContent = v.repeat ? 'Delete all' : 'Delete'; $('evSkip').hidden = !(e && v.repeat);
+  form(); $('evDlg').showModal(); if (!e) $('evTitle').focus();
+}
+$('evColors').insertAdjacentHTML('beforeend', ['Aperol', 'Cloud', 'Mimosa', 'Orange', 'Azul'].map((n, i) => `<label><input type="radio" name="color" value="${i}" aria-label="${n}"><span class="k${i}"></span></label>`).join(''));
+$('evAll').onchange = $('evRepeat').onchange = form;
+$('evStart').onchange = () => { const a = $('evStart').value, b = $('evEnd').value; if (a && b && b !== '00:00' && b <= a) $('evEnd').value = clock(Math.min(mins(a) + 60, 1440)).replace('24:', '00:'); };
+$('evForm').onsubmit = ev => {
+  ev.preventDefault();
+  const all = $('evAll').checked, d = $('evDate').value, last = all ? $('evLast').value : '', start = all ? '' : $('evStart').value, rep = $('evRepeat').value;
+  const end = all ? '' : $('evEnd').value === '00:00' ? '24:00' : $('evEnd').value, title = $('evTitle').value.trim(), until = rep ? $('evUntil').value : '';
+  const err = !title ? 'Give the event a title.' : !d ? 'Choose a date.' : !all && (!start || !end) ? 'Choose a start and end time.' : !all && end <= start ? 'The end time needs to be after the start time.'
+    : last && last < d ? 'The last day needs to be on or after the first.' : until && until < d ? 'The repeat needs to end after the event starts.' : '';
+  if (err) { $('evErr').textContent = err; return; }
+  const e = { id: editing && !editing.id.startsWith('ex-') ? editing.id : id(), title, date: d, last: last > d ? last : '', start, end, repeat: rep, until, skip: editing ? editing.skip : [], color: +document.querySelector('[name=color]:checked').value, note: $('evNote').value, count: $('evCount').checked };
+  S.events = editing ? S.events.map(x => x.id === editing.id ? e : x) : [...S.events, e];
+  if (!editing) cur = d;
+  $('evDlg').close(); commit();
+};
+$('evDel').onclick = () => { $('evDlg').close(); remove('Event deleted.', () => { S.events = S.events.filter(e => e.id !== editing.id); }); };
+$('evSkip').onclick = () => { $('evDlg').close(); remove('That one was deleted.', () => { S.events.find(e => e.id === editing.id).skip.push(occ); }); };
+
+// ---- to-do and habit forms ----
+let task = null, habit = null;
+function openTask(t, due = '') {
+  task = t; $('tkHead').textContent = t ? 'Edit to-do' : 'New to-do'; $('tkTitle').value = t ? t.title : ''; $('tkDue').value = t ? t.due : due;
+  $('tkList').value = t ? t.list : ''; $('tkStar').checked = !!t?.star; $('tkDel').hidden = $('tkFocus').hidden = !t; $('tkDlg').showModal(); if (!t) $('tkTitle').focus();
+}
+$('tkForm').onsubmit = ev => {
+  ev.preventDefault(); const title = $('tkTitle').value.trim(); if (!title) return $('tkTitle').focus();
+  const t = { id: task && !task.id.startsWith('ex-') ? task.id : id(), title, due: $('tkDue').value, list: $('tkList').value.trim() || 'Personal', star: $('tkStar').checked, done: !!task?.done };
+  S.tasks = task ? S.tasks.map(x => x.id === task.id ? t : x) : [...S.tasks, t]; $('tkDlg').close(); commit();
+};
+$('tkDel').onclick = () => { $('tkDlg').close(); remove('To-do deleted.', () => { S.tasks = S.tasks.filter(t => t.id !== task.id); }); };
+function openHabit(h) { habit = h; $('hbHead').textContent = h ? 'Edit habit' : 'New habit'; $('hbName').value = h ? h.name : ''; $('hbDel').hidden = !h; $('hbDlg').showModal(); if (!h) $('hbName').focus(); }
+$('hbForm').onsubmit = ev => {
+  ev.preventDefault(); const name = $('hbName').value.trim(); if (!name) return $('hbName').focus();
+  if (habit) { const h = S.habits.find(x => x.id === habit.id); h.name = name; if (h.id.startsWith('ex-')) h.id = id(); } else S.habits.push({ id: id(), name, days: [] });
+  $('hbDlg').close(); commit();
+};
+$('hbDel').onclick = () => { $('hbDlg').close(); remove('Habit deleted.', () => { S.habits = S.habits.filter(h => h.id !== habit.id); }); };
+
+// ---- weekly goals and note tabs ----
+let goal = null, tab = null;
+function openGoal(g) { goal = g; $('glHead').textContent = g ? 'Edit goal' : 'New goal'; $('glText').value = g ? g.text : ''; $('glDel').hidden = !g; $('glDlg').showModal(); if (!g) $('glText').focus(); }
+$('glForm').onsubmit = ev => {
+  ev.preventDefault(); const text = $('glText').value.trim(); if (!text) return $('glText').focus();
+  const g = { id: goal && !goal.id.startsWith('ex-') ? goal.id : id(), week: goal ? goal.week : weekOf(cur), text, done: !!goal?.done };
+  S.goals = goal ? S.goals.map(x => x.id === goal.id ? g : x) : [...S.goals, g]; $('glDlg').close(); commit();
+};
+$('glDel').onclick = () => { $('glDlg').close(); remove('Goal deleted.', () => { S.goals = S.goals.filter(g => g.id !== goal.id); }); };
+function openTab(t) { tab = t; $('tbHead').textContent = t ? 'Edit tab' : 'New tab'; $('tbName').value = t ? t.name : ''; $('tbDel').hidden = !t; $('tbDlg').showModal(); if (!t) $('tbName').focus(); }
+$('tbForm').onsubmit = ev => {
+  ev.preventDefault(); const name = $('tbName').value.trim(); if (!name) return $('tbName').focus();
+  const t = { id: tab && !tab.id.startsWith('ex-') ? tab.id : id(), name };
+  if (tab) { S.tabs = S.tabs.map(x => x.id === tab.id ? t : x); S.notes.forEach(n => { if (n.tab === tab.id) n.tab = t.id; }); } else S.tabs.push(t);
+  noteTab = t.id; $('tbDlg').close(); commit();
+};
+$('tbDel').onclick = () => { $('tbDlg').close(); remove('Tab deleted. Its notes are still under All.', () => { S.tabs = S.tabs.filter(t => t.id !== tab.id); S.notes.forEach(n => { if (n.tab === tab.id) n.tab = ''; }); }); };
+
+// ---- focus timer ----
+// Kept as an end time, so it stays right when the phone sleeps or the page reloads.
+let focus = null, sound = null;
+try { focus = JSON.parse(localStorage.getItem('planner-focus')); } catch { /* no timer */ }
+const keepFocus = () => { try { focus ? localStorage.setItem('planner-focus', JSON.stringify(focus)) : localStorage.removeItem('planner-focus'); } catch { /* timer still runs */ } showFocus(); };
+function openFocus(t) {
+  $('fcDlg').dataset.task = t ? t.title : ''; $('fcTask').textContent = t ? t.title : 'Pick how long you want to focus.'; $('fcMin').value = 25;
+  $('fcSets').innerHTML = [15, 25, 45, 60].map(m => `<button type="button" data-min="${m}">${m} min</button>`).join(''); $('fcDlg').showModal();
+}
+$('fcForm').onsubmit = ev => {
+  ev.preventDefault(); const m = Math.round(+$('fcMin').value); if (!(m >= 1 && m <= 180)) return $('fcMin').focus();
+  try { sound ||= new AudioContext(); sound.resume(); } catch { /* silent timer */ }
+  focus = { name: $('fcDlg').dataset.task || 'Focus', end: Date.now() + m * 6e4, left: 0, over: false }; $('fcDlg').close(); keepFocus();
+};
+function chime() {
+  if (sound?.state !== 'running') return;
+  [660, 880, 990].forEach((hz, i) => { const o = sound.createOscillator(), g = sound.createGain(), at = sound.currentTime + i * 0.35; o.frequency.value = hz; g.gain.setValueAtTime(0.2, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.6); o.connect(g).connect(sound.destination); o.start(at); o.stop(at + 0.6); });
+}
+function showFocus() {
+  $('focus').hidden = !focus; if (!focus) return;
+  const s = Math.max(0, Math.ceil((focus.left || focus.end - Date.now()) / 1000));
+  if (!s && !focus.over) { focus.over = true; keepFocus(); chime(); return; }
+  $('fcLeft').textContent = s ? `${Math.floor(s / 60)}:${p2(s % 60)}` : "Time's up"; $('fcName').textContent = focus.name;
+  $('fcHold').hidden = !s; $('fcHold').textContent = focus.left ? 'Resume' : 'Pause'; $('fcStop').textContent = s ? 'Stop' : 'Close';
+}
+$('fcHold').onclick = () => { if (focus.left) { focus.end = Date.now() + focus.left; focus.left = 0; } else focus.left = Math.max(1, focus.end - Date.now()); keepFocus(); };
+$('fcStop').onclick = () => { focus = null; keepFocus(); };
+$('tkFocus').onclick = () => { $('tkDlg').close(); openFocus(task); };
+setInterval(showFocus, 500); showFocus();
+
+// ---- taps in the page ----
+const acts = {
+  event: () => openEvent(null, view === 'today' ? today() : cur), task: () => openTask(null, view === 'today' ? today() : cur), habit: () => openHabit(null),
+  goal: () => openGoal(null), tab: () => openTab(null), tabedit: () => openTab(S.tabs.find(t => t.id === noteTab)), focus: () => openFocus(null),
+  sweep: () => remove('Done items cleared.', () => { S.tasks = S.tasks.filter(t => !(t.done && (!filter || t.list === filter))); }),
+  note: () => { const n = { id: id(), title: '', body: '', pin: false, tab: noteTab, at: Date.now() }; S.notes.push(n); noteId = n.id; commit(); $('ntTitle').focus(); },
+  back: () => { noteId = ''; draw(); }, pin: () => { const n = S.notes.find(x => x.id === noteId); n.pin = !n.pin; commit(); },
+  notedel: () => { const gone = noteId; noteId = ''; remove('Note deleted.', () => { S.notes = S.notes.filter(n => n.id !== gone); }); },
+};
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button,.col'); if (!b) return; const d = b.dataset;
+  if ('close' in d) b.closest('dialog').close();
+  else if (d.view) go(d.view);
+  else if (d.act) acts[d.act]();
+  else if (d.ev) { $('fdDlg').close(); openEvent(S.events.find(e => e.id === d.ev), d.on); }
+  else if (d.task) { $('fdDlg').close(); openTask(S.tasks.find(t => t.id === d.task)); }
+  else if (d.note) { $('fdDlg').close(); noteId = d.note; if (view !== 'notes') noteTab = ''; go('notes'); }
+  else if (d.goal) openGoal(S.goals.find(g => g.id === d.goal));
+  else if (d.min) $('fcMin').value = d.min;
+  else if ('tab' in d) { noteTab = d.tab; noteId = ''; draw(); }
+  else if (d.day) { cur = d.day; draw(); document.querySelector(`[data-day="${cur}"]`)?.focus({ preventScroll: true }); }
+  else if (d.col) { cur = d.col; const y = ev.clientY - b.getBoundingClientRect().top; openEvent(null, d.col, Math.min(1410, Math.floor(y / 26) * 30)); }
+  else if ('filter' in d) { filter = d.filter; draw(); }
+  else if (d.habit) openHabit(S.habits.find(h => h.id === d.habit));
+  else if (d.hday) { const h = S.habits.find(x => x.id === d.hday); h.days = h.days.includes(d.k) ? h.days.filter(k => k !== d.k) : [...h.days, d.k]; commit(); document.querySelector(`[data-hday="${d.hday}"][data-k="${d.k}"]`).focus({ preventScroll: true }); }
+});
+$('view').addEventListener('change', ev => { const i = ev.target.dataset.done, g = ev.target.dataset.gdone;
+  if (g) { S.goals.find(x => x.id === g).done = ev.target.checked; commit(); $('g-' + g)?.focus({ preventScroll: true }); }
+  if (ev.target.id === 'ntTab') { S.notes.find(n => n.id === noteId).tab = ev.target.value; if (noteTab) noteTab = ev.target.value; commit(); }
+  if (i) { S.tasks.find(t => t.id === i).done = ev.target.checked; commit(); $('d-' + i)?.focus({ preventScroll: true }); } });
+$('view').addEventListener('submit', ev => {
+  ev.preventDefault(); const title = $('qkTitle').value.trim(); if (!title) return $('qkTitle').focus();
+  S.tasks.push({ id: id(), title, due: '', list: filter || 'Personal', star: false, done: false }); commit(); $('qkTitle').focus();
+});
+$('view').addEventListener('input', ev => {
+  if (!typing.includes(ev.target.id)) return; const n = S.notes.find(x => x.id === noteId);
+  if (!n) { noteId = ''; draw(); return; }
+  if (n.id.startsWith('ex-')) n.id = noteId = id();
+  n.title = $('ntTitle').value; n.body = $('ntBody').value; n.at = Date.now(); store(); $('ntRows').innerHTML = noteRows();
+});
+
+// ---- header, search, settings ----
+for (const k of ['prev', 'next', 'find', 'gear', 'add']) $(k).innerHTML = svg(icons[k]);
+function step(n) {
+  if (view === 'week') cur = plus(cur, 7 * n);
+  else { const d = date(cur), m = new Date(d.getFullYear(), d.getMonth() + n, 1); m.setDate(Math.min(d.getDate(), monthEnd(m))); cur = key(m); }
+  draw();
+}
+$('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('now').onclick = () => { cur = today(); weekSeen = ''; draw(); };
+$('add').onclick = () => view === 'todo' ? openTask(null) : view === 'notes' ? acts.note() : acts.event();
+$('clear').onclick = () => remove('Examples cleared.', () => { for (const k of Store.kinds) S[k] = S[k].filter(x => !x.id.startsWith('ex-')); if (noteId.startsWith('ex-')) noteId = ''; });
+$('find').onclick = () => { $('fdText').value = ''; search(); $('fdDlg').showModal(); $('fdText').focus(); };
+function search() {
+  const q = $('fdText').value.trim().toLowerCase(), hit = (...s) => s.join('\n').toLowerCase().includes(q);
+  const out = !q ? [] : [...S.events.filter(e => hit(e.title, e.note)).map(e => `<div class="row"><button class="t" data-ev="${e.id}" data-on="${e.date}">${esc(e.title)}<small>Event, ${short(e.date)}${e.start ? ', ' + time(e.start) : ''}</small></button></div>`),
+    ...S.tasks.filter(t => hit(t.title, t.list)).map(t => taskRow(t).replace(/<label.*?<\/label>/, '')), ...S.notes.filter(n => hit(n.title, n.body)).map(n => `<div class="row"><button class="t" data-note="${n.id}">${esc(n.title || 'Untitled')}<small>Note</small></button></div>`)];
+  $('fdOut').innerHTML = out.join('') || (q ? '<p class="none">Nothing found.</p>' : '');
+}
+$('fdText').oninput = search;
+$('gear').onclick = () => { $('stWeek').value = S.weekStart; $('stText').value = ''; $('stMsg').textContent = ''; $('stDlg').showModal(); };
+$('stWeek').onchange = () => { S.weekStart = +$('stWeek').value; weekSeen = ''; commit(); };
+$('stCopy').onclick = async () => {
+  const text = JSON.stringify(S);
+  try { await navigator.clipboard.writeText(text); $('stMsg').textContent = 'Backup copied. Paste it somewhere safe.'; }
+  catch { $('stText').value = text; $('stText').select(); $('stMsg').textContent = 'Copy the text above and keep it somewhere safe.'; }
+};
+$('stLoad').onclick = () => {
+  let d = null; try { d = Store.check(JSON.parse($('stText').value)); } catch { /* not a backup */ }
+  if (!d) { $('stMsg').textContent = "That doesn't look like a planner backup."; return; }
+  $('stDlg').close(); noteId = ''; remove('Backup restored.', () => { S = d; });
+};
+
+let day = today();
+setInterval(() => { tickLine(); if (day !== today() && !document.querySelector('dialog[open]') && view !== 'notes') { if (cur === day) cur = today(); day = today(); draw(); } }, 30000);
+// Another tab saved: show its changes.
+addEventListener('storage', ev => { if (ev.key === Store.key) { S = Store.load() || S; draw(); } });
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (names[v]) go(v); });
+if (names[location.hash.slice(1)]) view = location.hash.slice(1);
+draw();
+
+// Asks the browser to keep the planner when it clears old site data.
+navigator.storage?.persist?.().catch(() => {});
+}
