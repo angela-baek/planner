@@ -31,8 +31,9 @@ main{flex:1;overflow:auto;padding:0 22px 28px;overscroll-behavior:contain}
 
 #focus{display:flex;align-items:center;gap:8px;margin:0 22px 10px;padding:8px 8px 8px 16px;border-radius:16px;background:var(--sky)}
 #focus b{font:600 24px/1 Gabarito,sans-serif;font-variant-numeric:tabular-nums}#focus span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#focus button{background:var(--paper)}
-.goals{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:3px 22px 8px;flex:none}.goals>*{flex:none}
-.goal{display:flex;align-items:center;background:var(--soft);border-radius:12px}.goal .box{margin:0}.goal button{background:none;padding-left:0;font-weight:500}.goal.done button{text-decoration:line-through;color:var(--dim)}
+.goals{order:1;flex:none;width:240px;margin:0 22px 22px;padding:14px 16px 16px;border-radius:20px;background:var(--sky);overflow:auto;align-self:flex-start;max-height:calc(100% - 22px)}
+.goals .head{margin:0}.goals .head button{display:none}.goals .body{display:grid;gap:8px;padding-top:6px}.goals button{background:var(--paper)}
+.goal{display:flex;background:var(--paper);border-radius:12px;padding-right:12px}.goal .box{margin:0}.goal button{flex:1;background:none;padding:10px 0;text-align:start;font-weight:500;line-height:1.35;overflow-wrap:anywhere}.goal.done button{text-decoration:line-through;color:var(--dim)}
 .today{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start}
 .leaf{background:var(--sky);border-radius:22px;padding:20px 22px;display:grid;grid-template-columns:auto 1fr;gap:4px 20px;align-items:center}
 .leaf b{font:700 clamp(96px,13vw,168px)/.85 Gabarito,sans-serif;letter-spacing:-.04em}
@@ -54,7 +55,7 @@ section+section{margin-top:26px}
 .k0,.k1,.k2,.k3,.k4{color:#2b1f16!important}.k0{background:var(--c0)}.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3)}.k4{background:var(--c4);color:#fff!important}
 
 
-.weekview{padding:0;display:flex;flex-direction:column}
+.weekview{padding:0;display:flex}
 .wk{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom,0px)}
 .wkin{display:grid;grid-template-columns:58px repeat(7,minmax(0,1fr));min-width:898px}
 .wh{position:sticky;top:0;z-index:4;background:var(--paper);border-bottom:1px solid var(--line);padding:2px 3px 6px;display:grid;align-content:start;gap:2px}
@@ -95,6 +96,8 @@ fieldset span{display:block;width:44px;height:44px;border-radius:50%;border:4px 
 #toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);border-radius:14px;padding:4px 8px 4px 18px;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 32px)}
 #toast button{background:none;text-decoration:underline}
 
+@media(max-width:1000px){
+main.weekview{flex-direction:column}.goals{order:0;width:auto;align-self:stretch;margin:0 16px 14px;padding:8px 8px 8px 16px;max-height:60%}.goals .head button{display:block}.goals:not(.open) .body{display:none}.goals .body{padding:6px 8px 8px 0}}
 @media(max-width:820px){
 #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
 #page{border-radius:0 0 22px 22px}
@@ -104,5 +107,6 @@ header{padding:12px 16px 8px;gap:8px}.step{order:3}#sample{margin-inline:16px}ma
 h1{flex-basis:0}.step{flex-basis:100%}#now{flex:1}}
 @media(max-width:640px){
 .today{display:flex;flex-direction:column;align-items:stretch;gap:26px}.today>div{display:contents}.today section{margin:0}.today .leaf{order:-1}
-.goals{padding-inline:16px}#focus{margin-inline:16px}.notes{grid-template-columns:minmax(0,1fr)}.notes.open{grid-template-rows:minmax(0,1fr)}.notes.open .list,.notes.open .filters,.notes:not(.open) .edit{display:none}.back{display:inline-grid}
+#focus{margin-inline:16px}.notes{grid-template-columns:minmax(0,1fr)}.notes.open{grid-template-rows:minmax(0,1fr)}.notes.open .list,.notes.open .filters,.notes:not(.open) .edit{display:none}.back{display:inline-grid}
 dialog{margin-bottom:0;width:100%;max-width:100%;border-radius:22px 22px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}}
+@media(min-width:1001px){.wkin{min-width:740px}}

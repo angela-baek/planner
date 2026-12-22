@@ -49,7 +49,7 @@ function examples() {
 }
 
 let S = Store.load() || examples();
-let view = 'today', cur = today(), noteId = '', noteTab = '', filter = '', weekSeen = '', undoData = '', timer = 0, warned = false;
+let view = 'today', cur = today(), noteId = '', noteTab = '', filter = '', weekSeen = '', goalsOpen = false, undoData = '', timer = 0, warned = false;
 
 // ---- saving ----
 function store() {
@@ -114,7 +114,8 @@ const views = {
       const a = mins(x.e.start), h = Math.max(24, (mins(x.e.end) - a) * 52 / 60);
       return `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}" style="top:${a * 52 / 60}px;height:${h}px;left:${x.lane / x.of * 100}%;width:${100 / x.of}%">${esc(x.e.title)}${h > 40 ? `<small>${time(x.e.start)}</small>` : ''}</button>`; }).join('')}${k === t ? '<div class="line" id="line"></div>' : ''}</div>`).join('');
     const goals = goalsIn(start);
-    return `<div class="goals" role="group" aria-label="Goals this week">${goals.map(g => `<div class="goal ${g.done ? 'done' : ''}"><label class="box"><input type="checkbox" data-gdone="${g.id}" id="g-${g.id}" ${g.done ? 'checked' : ''} aria-label="Done: ${esc(g.text)}"></label><button data-goal="${g.id}">${esc(g.text)}</button></div>`).join('')}${goals.length < 3 ? `<button data-act="goal">${goals.length ? 'Add goal' : 'Add a goal for this week'}</button>` : ''}</div><div class="wk" id="wk" tabindex="0" aria-label="Week by hour"><div class="wkin"><div class="wh corner"></div>${heads}<div class="hours">${[...Array(23)].map((_, i) => `<span style="top:${(i + 1) * 52}px">${time(clock((i + 1) * 60))}</span>`).join('')}</div>${cols}</div></div>`;
+    const panel = `<aside class="goals ${goalsOpen ? 'open' : ''}" aria-label="Weekly goals"><div class="head"><h2>Weekly goals</h2><button data-act="goals" aria-expanded="${goalsOpen}">${goalsOpen ? 'Hide' : goals.length ? `${goals.filter(g => g.done).length} of ${goals.length} done` : 'Show'}</button></div><div class="body">${goals.map(g => `<div class="goal ${g.done ? 'done' : ''}"><label class="box"><input type="checkbox" data-gdone="${g.id}" id="g-${g.id}" ${g.done ? 'checked' : ''} aria-label="Done: ${esc(g.text)}"></label><button data-goal="${g.id}">${esc(g.text)}</button></div>`).join('') || '<p>Pick up to three things that matter this week.</p>'}${goals.length < 3 ? '<button data-act="goal">Add goal</button>' : ''}</div></aside>`;
+    return `${panel}<div class="wk" id="wk" tabindex="0" aria-label="Week by hour"><div class="wkin"><div class="wh corner"></div>${heads}<div class="hours">${[...Array(23)].map((_, i) => `<span style="top:${(i + 1) * 52}px">${time(clock((i + 1) * 60))}</span>`).join('')}</div>${cols}</div></div>`;
   },
   todo() {
     const lists = [...new Set(S.tasks.map(t => t.list))].sort(); if (!lists.includes(filter)) filter = '';
@@ -264,7 +265,7 @@ setInterval(showFocus, 500); showFocus();
 // ---- taps in the page ----
 const acts = {
   event: () => openEvent(null, view === 'today' ? today() : cur), task: () => openTask(null, view === 'today' ? today() : cur),
-  goal: () => openGoal(null), tab: () => openTab(null), tabedit: () => openTab(S.tabs.find(t => t.id === noteTab)), focus: () => openFocus(null),
+  goals: () => { goalsOpen = !goalsOpen; draw(); }, goal: () => openGoal(null), tab: () => openTab(null), tabedit: () => openTab(S.tabs.find(t => t.id === noteTab)), focus: () => openFocus(null),
   sweep: () => remove('Done items cleared.', () => { S.tasks = S.tasks.filter(t => !(t.done && (!filter || t.list === filter))); }),
   note: () => { const n = { id: id(), title: '', body: '', pin: false, tab: noteTab, at: Date.now() }; S.notes.push(n); noteId = n.id; commit(); $('ntTitle').focus(); },
   back: () => { noteId = ''; draw(); }, pin: () => { const n = S.notes.find(x => x.id === noteId); n.pin = !n.pin; commit(); },
