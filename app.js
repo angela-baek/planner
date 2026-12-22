@@ -320,6 +320,13 @@ function search() {
   $('fdOut').innerHTML = out.join('') || (q ? '<p class="none">Nothing found.</p>' : '');
 }
 $('fdText').oninput = search;
+// Tapping outside a pop-up cancels it. The press has to start outside too, so dragging over text doesn't close anything.
+for (const d of document.querySelectorAll('dialog')) {
+  const outside = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+  let began = false;
+  d.addEventListener('pointerdown', e => { began = outside(e); });
+  d.addEventListener('click', e => { if (began && outside(e)) d.close(); began = false; });
+}
 // Color schemes, in groups: name, label, menu color, swatches. The choice is kept on this device, apart from the planner itself.
 const looks = [
   'Aqua Splash',
