@@ -1,6 +1,6 @@
 :root{color-scheme:light;
---frame:#fff2cb;--paper:#fffdf7;--soft:#fff2cb;--line:#f1e7cb;--sky:#cfe08a;
---ink:#2e2920;--dim:#6b6547;--red:#e1666a;--on:#2b1012;--deep:#c02d3a}
+--frame:#edf5d3;--paper:#fefffb;--soft:#edf5d3;--line:#e0eac3;--sky:#cfe08a;
+--ink:#2e2920;--dim:#5d6345;--red:#e1666a;--on:#2b1012;--deep:#c02d3a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
