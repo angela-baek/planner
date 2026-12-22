@@ -116,8 +116,20 @@
 
 <dialog id="stDlg" aria-labelledby="stHead">
   <h2 id="stHead">Settings and backup</h2>
+  <div id="gh" hidden>
+    <h3>Sync your devices</h3>
+    <form id="ghForm"><div id="ghOff">
+      <p>Make a private repository called planner-data and a sync key for it, then paste the key here on each device.</p>
+      <p><a href="https://github.com/new?name=planner-data&amp;visibility=private" target="_blank" rel="noopener">Make the repository</a> <a href="https://github.com/settings/personal-access-tokens/new?name=My+planner&amp;description=Syncs+my+planner&amp;expires_in=none&amp;contents=write" target="_blank" rel="noopener">Make the key</a></p>
+      <input id="ghUser" name="username" autocomplete="username" value="My planner sync key" readonly hidden>
+      <label>Sync key <input type="password" id="ghKey" name="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"></label>
+      <button class="main" id="ghGo">Turn on syncing</button>
+    </div></form>
+    <div id="ghOn" class="acts" hidden><button type="button" id="ghNow">Sync now</button><button type="button" id="ghStop" class="danger">Turn off on this device</button></div>
+    <p id="ghMsg" role="status"></p>
+  </div>
   <h3>Color scheme</h3>
-  <div id="looks"></div>
+  <details id="lookBox"><summary><span id="lookNow"></span><b>Change</b></summary><div id="looks"></div></details>
   <label>Week starts on <select id="stWeek"><option value="0">Sunday</option><option value="1">Monday</option></select></label>
   <p><span id="stWhere">Your planner is saved on this device only, so copy a backup now and then.</span> A backup is text you can keep somewhere safe or paste into another planner.</p>
   <div class="acts"><button type="button" id="stCopy">Copy backup</button></div>
@@ -130,5 +142,6 @@
 <script src="store.js"></script>
 <script src="app.js"></script>
 <script src="sync.js"></script>
+<script src="github.js"></script>
 </body>
 </html>

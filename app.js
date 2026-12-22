@@ -53,7 +53,7 @@ let view = 'today', cur = today(), noteId = '', noteTab = '', filter = '', weekS
 
 // ---- saving ----
 function store() {
-  if (!Store.save(S) && !warned) { warned = true; toast('This browser is not letting the planner save.'); }
+  const ok = Store.save(S); Store.saved(); if (!ok && !warned) { warned = true; toast('This browser is not letting the planner save.'); }
 }
 function commit() { store(); draw(); }
 // Replaces an edited item, or adds it when it is new or was deleted on another device.
@@ -320,31 +320,48 @@ function search() {
   $('fdOut').innerHTML = out.join('') || (q ? '<p class="none">Nothing found.</p>' : '');
 }
 $('fdText').oninput = search;
-// Color schemes: name, label, menu color, swatches. The choice is kept on this device, apart from the planner itself.
+// Color schemes, in groups: name, label, menu color, swatches. The choice is kept on this device, apart from the planner itself.
 const looks = [
-  ['tulip', 'Pink and green', '#edf5d3', '#cfe08a #edf5d3 #e1666a'],
+  'Aqua Splash',
   ['coast', 'Aqua Splash Coastal', '#85ced1', '#85ced1 #2a6f77 #f4efe6 #e8c9a0 #1e3a40'],
   ['combo', 'Aqua Splash Combo', '#f3e5ab', '#85ced1 #f3e5ab #0b6e6b'],
-  ['soda', 'Soda', '#fadada', '#17a1cf #81bac2 #fadada #e2837d #dd4350'],
   ['oxide', 'Aqua and Red Oxide', '#85ced1', '#85ced1 #5c1e1e #a8957c #ece6da'],
-  ['blue', 'The Blue Edit', '#0b1f3b', '#0b1f3b #f4f1ea #bfd3e6'],
-  ['fig', 'Fig', '#473439', '#473439 #5b2018 #efe7ca #4d3219'],
+  ['sorbet', 'Aqua Splash Sorbet', '#85ced1', '#85ced1 #ff8e72 #ffc9d6 #1f6f78'],
+  ['orchid', 'Aqua Splash Orchid', '#85ced1', '#85ced1 #b77bc4 #e6d3f0 #3c3566'],
+  ['cherry', 'Aqua Splash Cherry', '#85ced1', '#85ced1 #d7263d #fad4d8 #7a1022'],
+  'Pink and red',
+  ['tulip', 'Pink and green', '#edf5d3', '#cfe08a #edf5d3 #e1666a'],
+  ['soda', 'Soda', '#fadada', '#17a1cf #81bac2 #fadada #e2837d #dd4350'],
+  ['pear', 'Mulberry and Pear', '#fed6dc', '#35141d #662643 #fed6dc #c8c25f #edecbb'],
+  ['cola', 'Cherry Cola', '#7a1022', '#7a1022 #c8324a #f6c9cf #3a1a1c'],
+  ['disco', 'Disco Rose', '#e0559a', '#e0559a #8c7bd8 #ffd0e4 #c9d3e6'],
+  ['matcha', 'Matcha Strawberry', '#7e9b4e', '#7e9b4e #e86a82 #f9cbd3 #dde6c3'],
+  ['butter', 'Butter and Burgundy', '#f6e3a1', '#f6e3a1 #6d1a2d #c98b94 #fbf2d3'],
+  'Orange and yellow',
   ['cafe', 'Paprika Cafe', '#e5a657', '#b53324 #e5a657 #dfbc94 #f5e2ce'],
   ['fruit', 'Fruit Stand', '#f7dcad', '#f7dcad #b83e4b #736428 #93a29d'],
   ['lemon', 'Limoncello', '#b3d9e0', '#edd5c0 #b3d9e0 #92ada4 #f2d6a1 #f1a805'],
-  ['pear', 'Mulberry and Pear', '#fed6dc', '#35141d #662643 #fed6dc #c8c25f #edecbb'],
-  ['cola', 'Cherry Cola', '#7a1022', '#7a1022 #c8324a #f6c9cf #3a1a1c'],
+  ['aperitivo', 'Aperitivo', '#f59bb0', '#f0592a #f59bb0 #ffd9a8 #8e1f3b'],
+  ['desert', 'Desert Sunset', '#f2b79a', '#c75b39 #7b3f61 #f2b79a #f6d9a8'],
+  'Green',
   ['gelato', 'Pistachio Gelato', '#a9be7b', '#a9be7b #5e7345 #f3c6c9 #e9efd8'],
-  ['amalfi', 'Amalfi Lemon', '#1f4e9e', '#1f4e9e #f6cf45 #9cc3e6 #f1ebdd'],
-  ['ballet', 'Ballet Slipper', '#e9b7be', '#e9b7be #8c4a55 #f7e1e1 #c9a58b'],
+  ['olive', 'Olive Martini', '#6b7032', '#6b7032 #b7ba6b #c2452d #e8e6cc'],
+  ['emerald', 'Emerald Velvet', '#0f5b4a', '#0f5b4a #c9a24b #bfdccb #f0c9c4'],
+  'Blue and purple',
+  ['blue', 'The Blue Edit', '#0b1f3b', '#0b1f3b #f4f1ea #bfd3e6'],
+  ['hydrangea', 'Blue Hydrangea', '#6c8fd0', '#6c8fd0 #2f4478 #c9d8f3 #c7b8e6'],
+  ['midnight', 'Midnight Orchid', '#3a2a6b', '#3a2a6b #c04fa0 #e3c4ec #8fa8e8'],
+  'Brown and black',
   ['espresso', 'Espresso Martini', '#b9c7da', '#3b241b #8a5a3c #d9b895 #b9c7da'],
-  ['lilac', 'Lilac Hour', '#ddd0ee', '#a58bc9 #4b3869 #ddd0ee #e8a87c'],
+  ['noir', 'Parisian Noir', '#1d1b20', '#1d1b20 #b89b72 #e8dfd3 #b5455a'],
 ];
-$('looks').innerHTML = looks.map(([k, name, , c]) => `<button type="button" data-look="${k}"><span>${c.split(' ').map(x => `<i style="background:${x}"></i>`).join('')}</span>${name}</button>`).join('');
+const bars = c => `<span>${c.split(' ').map(x => `<i style="background:${x}"></i>`).join('')}</span>`;
+$('looks').innerHTML = looks.map(l => typeof l === 'string' ? `<h4>${l}</h4>` : `<button type="button" data-look="${l[0]}">${bars(l[3])}${l[1]}</button>`).join('');
 function look(k) {
-  const on = looks.find(l => l[0] === k) || looks[0];
+  const on = looks.find(l => l[0] === k) || looks.find(l => l[0] === 'tulip');
   document.documentElement.dataset.look = on[0]; document.querySelector('meta[name=theme-color]').content = on[2];
-  for (const b of $('looks').children) b.setAttribute('aria-pressed', b.dataset.look === on[0]);
+  $('lookNow').innerHTML = bars(on[3]) + on[1];
+  for (const b of $('looks').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.look === on[0]);
 }
 look(document.documentElement.dataset.look);
 $('gear').onclick = () => { $('stWeek').value = S.weekStart; $('stText').value = ''; $('stMsg').textContent = ''; $('stDlg').showModal(); };
@@ -383,16 +400,22 @@ draw();
 // Asks the browser to keep the planner when it clears old site data.
 navigator.storage?.persist?.().catch(() => {});
 
-// Used by sync.js when the planner lives in a Claude account.
+// Used by sync.js and github.js.
 if (Store.synced) $('stWhere').textContent = 'Your planner is saved privately to your Claude account and shows on every device where you open it in Claude.';
 window.Planner = {
   show(d) {
     if (JSON.stringify(d) === JSON.stringify(S)) return;
     S = d; if (undoData) { undoData = ''; $('toast').hidden = true; } // undoing now could undo the other device's change
-    const f = document.activeElement?.id; if (typing.includes(f)) return;
+    const f = document.activeElement?.id, n = S.notes.find(x => x.id === noteId);
+    if (typing.includes(f) && n) { // keep the cursor where it is
+      for (const [box, text] of [[$('ntTitle'), n.title], [$('ntBody'), n.body]]) if (box.value !== text) { const at = box.selectionStart; box.value = text; box.setSelectionRange(at, at); }
+      $('ntRows').innerHTML = noteRows(); return;
+    }
     const quick = $('qkTitle')?.value; draw();
     if (quick !== undefined && $('qkTitle')) { $('qkTitle').value = quick; if (f === 'qkTitle') $('qkTitle').focus(); }
   },
+  data: () => ({ data: Store.check(JSON.parse(JSON.stringify(S))), saved: !!Store.old() }),
+  dropExamples() { for (const k of Store.kinds) S[k] = S[k].filter(x => !x.id.startsWith('ex-')); store(); draw(); },
   // Offers plans this browser saved before syncing.
   ready() {
     let asked = null; try { asked = localStorage.getItem('planner-brought'); } catch { /* ask */ }
