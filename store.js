@@ -1,11 +1,16 @@
-// Loads and saves the planner in this browser.
+// Loads and saves the planner: in this browser on the website, or through sync.js in Claude.
 const Store = {
   key: 'planner-v1',
   kinds: ['events', 'tasks', 'notes', 'goals', 'tabs'],
+  synced: typeof window.claude?.use === 'function' || /(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname),
+  push: () => {}, // sync.js replaces this
+  old() { try { return Store.check(JSON.parse(localStorage.getItem(Store.key))); } catch { return null; } },
   load() {
-    try { return Store.check(JSON.parse(localStorage.getItem(Store.key))); } catch { return null; }
+    if (Store.synced) return Store.check({ events: [], tasks: [], notes: [] });
+    return Store.old();
   },
   save(data) {
+    if (Store.synced) { Store.push(data); return true; }
     try { localStorage.setItem(Store.key, JSON.stringify(data)); return true; } catch { return false; }
   },
   // Returns clean planner data, or null when this is not a planner.

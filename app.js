@@ -56,6 +56,8 @@ function store() {
   if (!Store.save(S) && !warned) { warned = true; toast('This browser is not letting the planner save.'); }
 }
 function commit() { store(); draw(); }
+// Replaces an edited item, or adds it when it is new or was deleted on another device.
+const put = (list, old, item) => old && list.some(x => x.id === old.id) ? list.map(x => x.id === old.id ? item : x) : [...list, item];
 function remove(what, fn) { const before = JSON.stringify(S); fn(); commit(); toast(what, before); }
 function toast(text, before = '') {
   undoData = before; $('toast').firstElementChild.textContent = text; $('toast').lastElementChild.hidden = !before;
@@ -129,7 +131,7 @@ const views = {
     const n = S.notes.find(x => x.id === noteId);
     if (!S.tabs.some(t => t.id === noteTab)) noteTab = '';
     return `<div class="notes ${n ? 'open' : ''}"><div class="filters">${S.tabs.length ? [{ id: '', name: 'All' }, ...S.tabs].map(t => `<button data-tab="${t.id}" aria-pressed="${t.id === noteTab}">${esc(t.name)}</button>`).join('') : ''}<button data-act="tab">Add tab</button>${noteTab ? '<button data-act="tabedit">Edit tab</button>' : ''}</div><div class="list"><div class="rows" id="ntRows">${noteRows()}</div></div>
-      <div class="edit">${n ? `<div class="acts"><button class="icon back" data-act="back" aria-label="All notes">${svg(icons.prev)}</button>${S.tabs.length ? `<select id="ntTab" aria-label="Tab"><option value="">No tab</option>${S.tabs.map(t => `<option value="${t.id}" ${t.id === n.tab ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : ''}<span></span><button data-act="pin" aria-pressed="${n.pin}">${n.pin ? 'Unpin' : 'Pin'}</button><button class="danger" data-act="notedel">Delete</button></div><input id="ntTitle" maxlength="120" placeholder="Title" aria-label="Note title" value="${esc(n.title)}" autocomplete="off"><textarea id="ntBody" maxlength="100000" placeholder="Write anything" aria-label="Note"></textarea>` : '<p class="none">Pick a note, or press + to start one.</p>'}</div></div>`;
+      <div class="edit">${n ? `<div class="acts"><button class="icon back" data-act="back" aria-label="All notes">${svg(icons.prev)}</button>${S.tabs.length ? `<select id="ntTab" aria-label="Tab"><option value="">No tab</option>${S.tabs.map(t => `<option value="${t.id}" ${t.id === n.tab ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : ''}<span></span><button data-act="pin" aria-pressed="${n.pin}">${n.pin ? 'Unpin' : 'Pin'}</button><button class="danger" data-act="notedel">Delete</button></div><input id="ntTitle" maxlength="120" placeholder="Title" aria-label="Note title" value="${esc(n.title)}" autocomplete="off"><textarea id="ntBody" maxlength="60000" placeholder="Write anything" aria-label="Note"></textarea>` : '<p class="none">Pick a note, or press + to start one.</p>'}</div></div>`;
   },
 };
 const goalsIn = start => S.goals.filter(g => g.week >= start && g.week <= plus(start, 6));
@@ -195,12 +197,12 @@ $('evForm').onsubmit = ev => {
     : last && last < d ? 'The last day needs to be on or after the first.' : until && until < d ? 'The repeat needs to end after the event starts.' : '';
   if (err) { $('evErr').textContent = err; return; }
   const e = { id: editing && !editing.id.startsWith('ex-') ? editing.id : id(), title, date: d, last: last > d ? last : '', start, end, repeat: rep, until, skip: editing ? editing.skip : [], color: +document.querySelector('[name=color]:checked').value, note: $('evNote').value, count: $('evCount').checked };
-  S.events = editing ? S.events.map(x => x.id === editing.id ? e : x) : [...S.events, e];
+  S.events = put(S.events, editing, e);
   if (!editing) cur = d;
   $('evDlg').close(); commit();
 };
 $('evDel').onclick = () => { $('evDlg').close(); remove('Event deleted.', () => { S.events = S.events.filter(e => e.id !== editing.id); }); };
-$('evSkip').onclick = () => { $('evDlg').close(); remove('That one was deleted.', () => { S.events.find(e => e.id === editing.id).skip.push(occ); }); };
+$('evSkip').onclick = () => { $('evDlg').close(); remove('That one was deleted.', () => { S.events.find(e => e.id === editing.id)?.skip.push(occ); }); };
 
 // ---- to-do form ----
 let task = null;
@@ -211,7 +213,7 @@ function openTask(t, due = '') {
 $('tkForm').onsubmit = ev => {
   ev.preventDefault(); const title = $('tkTitle').value.trim(); if (!title) return $('tkTitle').focus();
   const t = { id: task && !task.id.startsWith('ex-') ? task.id : id(), title, due: $('tkDue').value, list: $('tkList').value.trim() || 'Personal', star: $('tkStar').checked, done: !!task?.done };
-  S.tasks = task ? S.tasks.map(x => x.id === task.id ? t : x) : [...S.tasks, t]; $('tkDlg').close(); commit();
+  S.tasks = put(S.tasks, task, t); $('tkDlg').close(); commit();
 };
 $('tkDel').onclick = () => { $('tkDlg').close(); remove('To-do deleted.', () => { S.tasks = S.tasks.filter(t => t.id !== task.id); }); };
 
@@ -221,14 +223,15 @@ function openGoal(g) { goal = g; $('glHead').textContent = g ? 'Edit goal' : 'Ne
 $('glForm').onsubmit = ev => {
   ev.preventDefault(); const text = $('glText').value.trim(); if (!text) return $('glText').focus();
   const g = { id: goal && !goal.id.startsWith('ex-') ? goal.id : id(), week: goal ? goal.week : weekOf(cur), text, done: !!goal?.done };
-  S.goals = goal ? S.goals.map(x => x.id === goal.id ? g : x) : [...S.goals, g]; $('glDlg').close(); commit();
+  S.goals = put(S.goals, goal, g); $('glDlg').close(); commit();
 };
 $('glDel').onclick = () => { $('glDlg').close(); remove('Goal deleted.', () => { S.goals = S.goals.filter(g => g.id !== goal.id); }); };
 function openTab(t) { tab = t; $('tbHead').textContent = t ? 'Edit tab' : 'New tab'; $('tbName').value = t ? t.name : ''; $('tbDel').hidden = !t; $('tbDlg').showModal(); if (!t) $('tbName').focus(); }
 $('tbForm').onsubmit = ev => {
   ev.preventDefault(); const name = $('tbName').value.trim(); if (!name) return $('tbName').focus();
   const t = { id: tab && !tab.id.startsWith('ex-') ? tab.id : id(), name };
-  if (tab) { S.tabs = S.tabs.map(x => x.id === tab.id ? t : x); S.notes.forEach(n => { if (n.tab === tab.id) n.tab = t.id; }); } else S.tabs.push(t);
+  S.tabs = put(S.tabs, tab, t);
+  if (tab) { S.notes.forEach(n => { if (n.tab === tab.id) n.tab = t.id; }); }
   noteTab = t.id; $('tbDlg').close(); commit();
 };
 $('tbDel').onclick = () => { $('tbDlg').close(); remove('Tab deleted. Its notes are still under All.', () => { S.tabs = S.tabs.filter(t => t.id !== tab.id); S.notes.forEach(n => { if (n.tab === tab.id) n.tab = ''; }); }); };
@@ -345,6 +348,18 @@ $('stCopy').onclick = async () => {
   try { await navigator.clipboard.writeText(text); $('stMsg').textContent = 'Backup copied. Paste it somewhere safe.'; }
   catch { $('stText').value = text; $('stText').select(); $('stMsg').textContent = 'Copy the text above and keep it somewhere safe.'; }
 };
+// Adds what is missing and leaves everything already here alone.
+function addPlans(d) {
+  let n = 0;
+  for (const k of Store.kinds) { const have = new Set(S[k].map(x => x.id)), add = d[k].filter(x => !x.id.startsWith('ex-') && !have.has(x.id)); S[k] = [...S[k], ...add]; n += add.length; }
+  return n;
+}
+$('stAdd').onclick = () => {
+  let d = null; try { d = Store.check(JSON.parse($('stText').value)); } catch { /* not a backup */ }
+  if (!d) { $('stMsg').textContent = "That doesn't look like a planner backup."; return; }
+  const n = addPlans(d); commit(); $('stText').value = '';
+  $('stMsg').textContent = n ? `Added ${n} item${n > 1 ? 's' : ''} to your planner.` : 'Everything in that backup is already here.';
+};
 $('stLoad').onclick = () => {
   let d = null; try { d = Store.check(JSON.parse($('stText').value)); } catch { /* not a backup */ }
   if (!d) { $('stMsg').textContent = "That doesn't look like a planner backup."; return; }
@@ -354,11 +369,30 @@ $('stLoad').onclick = () => {
 let day = today();
 setInterval(() => { tickLine(); if (day !== today() && !document.querySelector('dialog[open]') && view !== 'notes') { if (cur === day) cur = today(); day = today(); draw(); } }, 30000);
 // Another tab saved: show its changes.
-addEventListener('storage', ev => { if (ev.key === Store.key) { S = Store.load() || S; draw(); } });
+addEventListener('storage', ev => { if (ev.key === Store.key && !Store.synced) { S = Store.load() || S; draw(); } });
 addEventListener('hashchange', () => { const v = location.hash.slice(1); if (names[v]) go(v); });
 if (names[location.hash.slice(1)]) view = location.hash.slice(1);
 draw();
 
 // Asks the browser to keep the planner when it clears old site data.
 navigator.storage?.persist?.().catch(() => {});
+
+// Used by sync.js when the planner lives in a Claude account.
+if (Store.synced) $('stWhere').textContent = 'Your planner is saved privately to your Claude account and shows on every device where you open it in Claude.';
+window.Planner = {
+  show(d) {
+    if (JSON.stringify(d) === JSON.stringify(S)) return;
+    S = d; if (undoData) { undoData = ''; $('toast').hidden = true; } // undoing now could undo the other device's change
+    const f = document.activeElement?.id; if (typing.includes(f)) return;
+    const quick = $('qkTitle')?.value; draw();
+    if (quick !== undefined && $('qkTitle')) { $('qkTitle').value = quick; if (f === 'qkTitle') $('qkTitle').focus(); }
+  },
+  // Offers plans this browser saved before syncing.
+  ready() {
+    let asked = null; try { asked = localStorage.getItem('planner-brought'); } catch { /* ask */ }
+    const old = Store.old(); if (asked || !old || !Store.kinds.some(k => old[k].some(x => !x.id.startsWith('ex-')))) return;
+    const done = () => { $('bring').hidden = true; try { localStorage.setItem('planner-brought', '1'); } catch { /* asks again next time */ } };
+    $('bring').hidden = false; $('brYes').onclick = () => { addPlans(old); commit(); done(); }; $('brNo').onclick = done;
+  },
+};
 }

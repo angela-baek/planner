@@ -9,13 +9,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <script>try { document.documentElement.dataset.look = localStorage.getItem('planner-look') || 'tulip'; } catch { /* first scheme */ }</script>
-<link rel="icon" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon-a.png">
+<link rel="apple-touch-icon" href="icon-a.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planner">
 </head>
 <body>
+<div id="wait" hidden><p role="status">Opening your planner</p></div>
 <div id="app">
   <nav id="nav" aria-label="Views"></nav>
   <div id="page">
@@ -35,6 +36,8 @@
     </header>
     <p id="sample" hidden>These are examples. <button id="clear">Clear them</button></p>
     <div id="focus" hidden><b id="fcLeft" role="timer"></b><span id="fcName"></span><button id="fcHold">Pause</button><button id="fcStop">Stop</button></div>
+    <p id="sync" role="status" hidden></p>
+    <p id="bring" hidden>This device has plans from before syncing. <button id="brYes">Add them</button><button id="brNo">Not now</button></p>
     <main id="view" tabindex="-1"></main>
   </div>
 </div>
@@ -116,15 +119,16 @@
   <h3>Color scheme</h3>
   <div id="looks"></div>
   <label>Week starts on <select id="stWeek"><option value="0">Sunday</option><option value="1">Monday</option></select></label>
-  <p>Your planner is saved on this device only, so copy a backup now and then. A backup is text you can keep somewhere safe or paste into another device.</p>
+  <p><span id="stWhere">Your planner is saved on this device only, so copy a backup now and then.</span> A backup is text you can keep somewhere safe or paste into another planner.</p>
   <div class="acts"><button type="button" id="stCopy">Copy backup</button></div>
-  <label>Restore from a backup <textarea id="stText" rows="3" placeholder="Paste a backup here"></textarea></label>
+  <label>Bring in a backup <textarea id="stText" rows="3" placeholder="Paste a backup here"></textarea></label>
   <p id="stMsg" role="status"></p>
-  <div class="acts"><button type="button" id="stLoad">Replace my planner with this</button><span></span><button type="button" data-close>Close</button></div>
+  <div class="acts"><button type="button" id="stAdd" class="main">Add to my planner</button><button type="button" id="stLoad">Replace everything</button><span></span><button type="button" data-close>Close</button></div>
 </dialog>
 
 <div id="toast" role="status" hidden><span></span> <button>Undo</button></div>
 <script src="store.js"></script>
 <script src="app.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>

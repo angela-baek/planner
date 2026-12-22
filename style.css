@@ -35,6 +35,8 @@ nav button{color:var(--navink)}nav button[aria-current]{background:var(--act);co
 #page{background:var(--paper);display:flex;flex-direction:column;border-radius:24px 0 0 0;overflow:hidden}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px 22px 12px}
 .step,.tools{display:flex;gap:6px}#jump{width:150px;flex:none;background:var(--soft);border:0;font-weight:600}
+#wait{height:100%;display:grid;place-items:center;padding:24px;text-align:center;font-weight:600;color:var(--navink)}
+#sync,#bring{margin:0 22px 10px;font-size:14px;color:var(--deep);font-weight:600}#bring button{background:none;color:var(--deep);padding:0 8px;text-decoration:underline}
 #sample{margin:0 22px 10px;font-size:14px;color:var(--dim)}#sample button{background:none;color:var(--deep);padding:0 4px;text-decoration:underline}
 main{flex:1;overflow:auto;padding:0 22px 28px;overscroll-behavior:contain}
 
@@ -120,6 +122,6 @@ h1{flex-basis:0}.step{flex-basis:100%}#now{flex:1}}
 .today{display:flex;flex-direction:column;align-items:stretch;gap:26px}.today>div{display:contents}.today section{margin:0}.today .leaf{order:-1}
 #focus{margin-inline:16px}.notes{grid-template-columns:minmax(0,1fr)}.notes.open{grid-template-rows:minmax(0,1fr)}.notes.open .list,.notes.open .filters,.notes:not(.open) .edit{display:none}.back{display:inline-grid}
 dialog{margin-bottom:0;width:100%;max-width:100%;border-radius:22px 22px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}}
-@media(min-width:1001px){.wkin{min-width:740px}}
+@media(min-width:760px){.wkin{min-width:690px}}
 #looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#looks button{display:grid;gap:6px;align-content:start;padding:10px;text-align:start;font-size:14px;line-height:1.25;background:none;border:2px solid var(--line)}
 #looks button[aria-pressed=true]{border-color:var(--deep)}#looks span{display:flex;height:22px;border-radius:6px;overflow:hidden}#looks i{flex:1}
