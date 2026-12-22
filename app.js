@@ -333,6 +333,12 @@ const looks = [
   ['fruit', 'Fruit Stand', '#f7dcad', '#f7dcad #b83e4b #736428 #93a29d'],
   ['lemon', 'Limoncello', '#b3d9e0', '#edd5c0 #b3d9e0 #92ada4 #f2d6a1 #f1a805'],
   ['pear', 'Mulberry and Pear', '#fed6dc', '#35141d #662643 #fed6dc #c8c25f #edecbb'],
+  ['cola', 'Cherry Cola', '#7a1022', '#7a1022 #c8324a #f6c9cf #3a1a1c'],
+  ['gelato', 'Pistachio Gelato', '#a9be7b', '#a9be7b #5e7345 #f3c6c9 #e9efd8'],
+  ['amalfi', 'Amalfi Lemon', '#1f4e9e', '#1f4e9e #f6cf45 #9cc3e6 #f1ebdd'],
+  ['ballet', 'Ballet Slipper', '#e9b7be', '#e9b7be #8c4a55 #f7e1e1 #c9a58b'],
+  ['espresso', 'Espresso Martini', '#b9c7da', '#3b241b #8a5a3c #d9b895 #b9c7da'],
+  ['lilac', 'Lilac Hour', '#ddd0ee', '#a58bc9 #4b3869 #ddd0ee #e8a87c'],
 ];
 $('looks').innerHTML = looks.map(([k, name, , c]) => `<button type="button" data-look="${k}"><span>${c.split(' ').map(x => `<i style="background:${x}"></i>`).join('')}</span>${name}</button>`).join('');
 function look(k) {
