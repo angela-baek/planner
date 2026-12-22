@@ -34,7 +34,9 @@ const Store = {
       goals: (Array.isArray(d.goals) ? d.goals : []).filter(g => g && day.test(g.week)).map(g => ({ id: id(g.id), week: g.week, text: str(g.text), done: !!g.done })),
       tabs: (Array.isArray(d.tabs) ? d.tabs : []).filter(Boolean).map(t => ({ id: id(t.id), name: str(t.name) })),
       books: (Array.isArray(d.books) ? d.books : []).filter(Boolean).map(b => ({ id: id(b.id), title: str(b.title), author: str(b.author),
-        shelf: ['now', 'want', 'done'].includes(b.shelf) ? b.shelf : 'want', page: count(b.page), pages: count(b.pages), stars: Math.min(5, count(b.stars)), note: str(b.note), end: opt(b.end, day) })),
+        shelf: ['now', 'want', 'done'].includes(b.shelf) ? b.shelf : 'want', page: count(b.page), pages: count(b.pages), stars: Math.min(5, count(b.stars)), note: str(b.note), end: opt(b.end, day),
+        // '' means the photo was removed; no cover at all can also mean an older version dropped it.
+        ...(typeof b.cover === 'string' && /^[\w.-]{0,120}$/.test(b.cover) && { cover: b.cover }) })),
       weekStart: d.weekStart === 1 ? 1 : 0,
     };
   },

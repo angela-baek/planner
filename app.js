@@ -149,7 +149,7 @@ const side = (items, on, add, extra) => `<div class="side ${sideOpen ? 'open' : 
   <div class="opts">${[['', 'All notes', ''], ...items].map(([v, name, n]) => `<button data-tab="${esc(v)}" aria-pressed="${v === on}"><span>${esc(name)}</span><small>${n || ''}</small></button>`).join('')}${add}</div>${extra}</div>`;
 // Covers are drawn from the title, in colors from the current scheme.
 const tint = t => [...t].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7) % 5;
-const cover = b => `<span class="cover c${tint(b.title)}"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span>`;
+const cover = b => Covers.src(b.cover) ? `<span class="cover pic"><img src="${esc(Covers.src(b.cover))}" data-cover="${esc(b.cover)}" alt="${esc(b.title)}${b.author ? ' by ' + esc(b.author) : ''}"></span>` : `<span class="cover c${tint(b.title)}"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span>`;
 const rating = n => n ? `<span class="rating" role="img" aria-label="${n} of 5 stars">${svg(icons.star).repeat(n)}</span>` : '';
 const goalsIn = start => S.goals.filter(g => g.week >= start && g.week <= plus(start, 6));
 const noteRows = () => S.notes.filter(n => !noteTab || n.tab === noteTab).sort((a, b) => b.pin - a.pin || b.at - a.at).map(n => `<div class="row"><button class="t" data-note="${n.id}" ${n.id === noteId ? 'aria-current="true"' : ''}>${esc(n.title || 'Untitled')}<small>${n.pin ? 'Pinned. ' : ''}${esc(n.body.slice(0, 80)) || 'Empty'}</small></button></div>`).join('') || '<p class="none">No notes yet. Press + to start one.</p>';
@@ -254,14 +254,17 @@ $('tbForm').onsubmit = ev => {
 $('tbDel').onclick = () => { $('tbDlg').close(); remove('Tab deleted. Its notes are still under All notes.', () => { S.tabs = S.tabs.filter(t => t.id !== tab.id); S.notes.forEach(n => { if (n.tab === tab.id) n.tab = ''; }); }); };
 
 // ---- books ----
-let book = null, shelf = 'want', stars = 0;
+let book = null, shelf = 'want', stars = 0, art = '', saving = false; // art: a saved photo's id, a new photo's data, or ''
 function bookForm() {
   for (const b of $('bkShelf').children) b.setAttribute('aria-pressed', b.dataset.shelf === shelf);
   for (const b of $('bkStars').children) { b.classList.toggle('on', +b.dataset.star <= stars); b.setAttribute('aria-pressed', +b.dataset.star === stars); }
+  const pic = Covers.ok(art) ? art : Covers.src(art);
+  $('bkPic').innerHTML = pic ? `<span class="cover pic"><img src="${esc(pic)}" alt="Cover photo"></span>` : cover({ title: $('bkTitle').value.trim() || 'Title', author: $('bkAuthor').value.trim() });
+  $('bkAdd').textContent = art ? 'Change photo' : 'Add photo'; $('bkOff').hidden = !art;
   $('bkNow').hidden = shelf !== 'now'; $('bkDone').hidden = shelf !== 'done';
 }
 function openBook(b) {
-  book = b || null; shelf = b ? b.shelf : 'now'; stars = b ? b.stars : 0;
+  book = b || null; shelf = b ? b.shelf : 'now'; stars = b ? b.stars : 0; art = b?.cover || ''; $('bkErr').textContent = '';
   $('bkHead').textContent = b ? 'Edit book' : 'New book'; $('bkTitle').value = b ? b.title : ''; $('bkAuthor').value = b ? b.author : '';
   $('bkPage').value = b?.page || ''; $('bkPages').value = b?.pages || ''; $('bkNote').value = b ? b.note : ''; $('bkDel').hidden = !b;
   bookForm(); $('bkDlg').showModal(); if (!b) $('bkTitle').focus();
@@ -270,10 +273,40 @@ $('bkStars').innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" data-st
 $('bkShelf').onclick = ev => { const b = ev.target.closest('button'); if (b) { shelf = b.dataset.shelf; bookForm(); } };
 $('bkStars').onclick = ev => { const b = ev.target.closest('button'); if (b) { stars = +b.dataset.star === stars ? 0 : +b.dataset.star; bookForm(); } };
 const whole = v => Math.min(99999, Math.max(0, Math.round(+v) || 0));
-$('bkForm').onsubmit = ev => {
-  ev.preventDefault(); const title = $('bkTitle').value.trim(); if (!title) return $('bkTitle').focus();
+async function takePhoto(file) {
+  if (!file) return; const now = book; $('bkErr').textContent = '';
+  try { const data = await Covers.shrink(file); if ($('bkDlg').open && now === book) { art = data; bookForm(); } }
+  catch { $('bkErr').textContent = "That picture couldn't be opened. Try a JPEG or PNG."; }
+}
+$('bkAdd').onclick = () => $('bkFile').click();
+$('bkFile').onchange = () => { takePhoto($('bkFile').files[0]); $('bkFile').value = ''; };
+$('bkOff').onclick = () => { art = ''; bookForm(); };
+$('bkTitle').oninput = $('bkAuthor').oninput = () => { if (!art) bookForm(); };
+const photoIn = d => [...d?.files || []].find(f => f.type.startsWith('image/'));
+document.addEventListener('paste', ev => {
+  const file = photoIn(ev.clipboardData); if (!$('bkDlg').open || !file || (ev.target.matches('input,textarea') && ev.clipboardData.getData('text/plain'))) return;
+  ev.preventDefault(); takePhoto(file);
+});
+// Without this, a picture dropped beside the right spot would replace the whole page.
+const dragged = ev => { const t = ev.dataTransfer?.types || []; return t.includes('Files') || ($('bkDlg').open && t.includes('text/uri-list')); };
+document.addEventListener('dragover', ev => { if (dragged(ev)) ev.preventDefault(); });
+document.addEventListener('drop', ev => {
+  if (!dragged(ev)) return; ev.preventDefault(); if (!$('bkDlg').open) return;
+  const file = photoIn(ev.dataTransfer); if (file) takePhoto(file); else $('bkErr').textContent = "That couldn't be added. Save the picture to your device first, then add it.";
+});
+// A photo that can't be loaded goes back to the drawn cover.
+document.addEventListener('error', ev => { const c = ev.target.dataset?.cover; if (c && !Covers.bad.has(c)) { Covers.bad.add(c); Covers.changed(); } }, true);
+Covers.changed = () => { if (view === 'library' && !document.activeElement?.matches('#view input')) draw(); };
+$('bkForm').onsubmit = async ev => {
+  ev.preventDefault(); const title = $('bkTitle').value.trim(); if (!title) return $('bkTitle').focus(); if (saving) return;
+  const now = book; let photo = art;
+  if (Covers.ok(art)) {
+    saving = true;
+    try { photo = await Covers.add(art); } catch { $('bkErr').textContent = "The photo couldn't be saved. Try again, or remove it to save the book without it."; return; } finally { saving = false; }
+    if (!$('bkDlg').open || now !== book) return; // cancelled while saving
+  }
   const pages = whole($('bkPages').value), page = whole($('bkPage').value);
-  const b = { id: book && !book.id.startsWith('ex-') ? book.id : id(), title, author: $('bkAuthor').value.trim(), shelf, page: pages ? Math.min(page, pages) : page, pages, stars, note: $('bkNote').value.trim(), end: shelf === 'done' ? book?.end || today() : '' };
+  const b = { id: book && !book.id.startsWith('ex-') ? book.id : id(), title, author: $('bkAuthor').value.trim(), shelf, page: pages ? Math.min(page, pages) : page, pages, stars, note: $('bkNote').value.trim(), end: shelf === 'done' ? book?.end || today() : '', ...((photo || book?.cover !== undefined) && { cover: photo }) };
   S.books = put(S.books, book, b); $('bkDlg').close(); commit();
 };
 $('bkDel').onclick = () => { $('bkDlg').close(); remove('Book deleted.', () => { S.books = S.books.filter(b => b.id !== book.id); }); };
@@ -418,12 +451,28 @@ function look(k) {
   for (const b of $('looks').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.look === on[0]);
 }
 look(document.documentElement.dataset.look);
-$('gear').onclick = () => { $('stWeek').value = S.weekStart; $('stText').value = ''; $('stMsg').textContent = ''; $('stDlg').showModal(); };
+$('gear').onclick = () => { Covers.read(S.books.map(b => b.cover).filter(Boolean)); $('stWeek').value = S.weekStart; $('stText').value = ''; $('stMsg').textContent = ''; $('stDlg').showModal(); };
 $('stWeek').onchange = () => { S.weekStart = +$('stWeek').value; weekSeen = ''; commit(); };
+// Cover photos go in the backup too, unless they would make it too long to copy and paste.
+function backup() {
+  const ids = [...new Set(S.books.map(b => b.cover).filter(Boolean))], covers = {}; let size = 0;
+  for (const c of ids) { const d = Covers.data.get(c); if (d && size + d.length < 3e6) { covers[c] = d; size += d.length; } }
+  const left = ids.length - Object.keys(covers).length;
+  return { text: JSON.stringify(ids.length ? { ...S, covers } : S), left: left ? ` ${left} cover photo${left > 1 ? 's' : ''} couldn't be included, so keep ${left > 1 ? 'those pictures' : 'that picture'} too.` : '' };
+}
+// Saves the photos that came with a backup.
+async function takeCovers(d, covers) {
+  let bad = 0; const ids = new Map();
+  for (const b of d.books) {
+    const data = Object.hasOwn(covers || {}, b.cover) ? covers[b.cover] : ''; if (!Covers.ok(data) || Covers.data.has(b.cover) || S.books.some(x => x.id === b.id && x.cover)) continue;
+    try { if (!ids.has(b.cover)) ids.set(b.cover, await Covers.add(data, b.cover)); b.cover = ids.get(b.cover); } catch { bad++; delete b.cover; }
+  }
+  return bad ? ` ${bad} cover photo${bad > 1 ? 's' : ''} couldn't be saved.` : '';
+}
 $('stCopy').onclick = async () => {
-  const text = JSON.stringify(S);
-  try { await navigator.clipboard.writeText(text); $('stMsg').textContent = 'Backup copied. Paste it somewhere safe.'; }
-  catch { $('stText').value = text; $('stText').select(); $('stMsg').textContent = 'Copy the text above and keep it somewhere safe.'; }
+  const { text, left } = backup();
+  try { await navigator.clipboard.writeText(text); $('stMsg').textContent = 'Backup copied. Paste it somewhere safe.' + left; }
+  catch { $('stText').value = text; $('stText').select(); $('stMsg').textContent = 'Copy the text above and keep it somewhere safe.' + left; }
 };
 // Adds what is missing and leaves everything already here alone.
 function addPlans(d) {
@@ -431,16 +480,16 @@ function addPlans(d) {
   for (const k of Store.kinds) { const have = new Set(S[k].map(x => x.id)), add = d[k].filter(x => !x.id.startsWith('ex-') && !have.has(x.id)); S[k] = [...S[k], ...add]; n += add.length; }
   return n;
 }
-$('stAdd').onclick = () => {
-  let d = null; try { d = Store.check(JSON.parse($('stText').value)); } catch { /* not a backup */ }
+$('stAdd').onclick = async () => {
+  let d = null, raw = null; try { raw = JSON.parse($('stText').value); d = Store.check(raw); } catch { /* not a backup */ }
   if (!d) { $('stMsg').textContent = "That doesn't look like a planner backup."; return; }
-  const n = addPlans(d); commit(); $('stText').value = '';
-  $('stMsg').textContent = n ? `Added ${n} item${n > 1 ? 's' : ''} to your planner.` : 'Everything in that backup is already here.';
+  const lost = await takeCovers(d, raw.covers), n = addPlans(d); commit(); $('stText').value = '';
+  $('stMsg').textContent = n ? `Added ${n} item${n > 1 ? 's' : ''} to your planner.${lost}` : 'Everything in that backup is already here.';
 };
-$('stLoad').onclick = () => {
-  let d = null; try { d = Store.check(JSON.parse($('stText').value)); } catch { /* not a backup */ }
+$('stLoad').onclick = async () => {
+  let d = null, raw = null; try { raw = JSON.parse($('stText').value); d = Store.check(raw); } catch { /* not a backup */ }
   if (!d) { $('stMsg').textContent = "That doesn't look like a planner backup."; return; }
-  $('stDlg').close(); noteId = ''; remove('Backup restored.', () => { S = d; });
+  const lost = await takeCovers(d, raw.covers); $('stDlg').close(); noteId = ''; remove('Backup restored.' + lost, () => { S = d; });
 };
 
 let day = today();
@@ -449,7 +498,7 @@ setInterval(() => { tickLine(); if (day !== today() && !document.querySelector('
 addEventListener('storage', ev => { if (ev.key === Store.key && !Store.synced) { S = Store.load() || S; draw(); } });
 addEventListener('hashchange', () => { const v = location.hash.slice(1); if (names[v]) go(v); });
 if (names[location.hash.slice(1)]) view = location.hash.slice(1);
-draw();
+draw(); Covers.start();
 
 // Asks the browser to keep the planner when it clears old site data.
 navigator.storage?.persist?.().catch(() => {});

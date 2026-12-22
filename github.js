@@ -8,7 +8,7 @@ const set = (k, v) => { try { v === null ? localStorage.removeItem(k) : localSto
 const owner = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '';
 const repo = `https://api.github.com/repos/${owner}/planner-data`, file = `${repo}/contents/planner.json`;
 let key = get('planner-key') || '', etag = '', remote = null, sha = '', timer = 0, first = 0, running = false, again = false, failures = 0;
-let extra = [], before = false; // items a newer version saved, and whether the shared copy comes from a version without books
+let extra = [], version = 2; // items a newer version saved, and which version saved the shared copy: 2 added books
 
 const call = (url, o = {}) => fetch(url, { cache: 'no-store', ...o, headers: { Authorization: `Bearer ${key}`, Accept: 'application/vnd.github+json', ...o.headers } });
 const problem = (code, text) => Object.assign(new Error(text), { code });
@@ -30,7 +30,7 @@ const pack = items => JSON.stringify({ planner: 2, items: Object.fromEntries([..
 function unpack(text) {
   let d; try { d = JSON.parse(text); } catch { throw problem('file', 'The saved planner file could not be read.'); }
   if (!d?.items) throw problem('file', 'The saved planner file could not be read.');
-  before = !(d.planner >= 2); extra = Object.entries(d.items).filter(([id]) => id !== 'settings' && !Store.kinds.includes(id.split('_')[0]));
+  version = d.planner || 1; extra = Object.entries(d.items).filter(([id]) => id !== 'settings' && !Store.kinds.includes(id.split('_')[0]));
   const raw = new Map(Object.entries(d.items).filter(([, v]) => v?.item).map(([id, v]) => [id, { at: Number(v.at) || 0, json: JSON.stringify(v.item) }]));
   return split(join(raw), id => raw.get(id)?.at ?? 0);
 }
@@ -53,7 +53,7 @@ function merge(base, mine, theirs, sent) {
     // Both changed the same item: take each field from the side that changed it, and from this device when both did.
     // With nothing to compare to, as on a newly connected device, the shared copy wins.
     const M = JSON.parse(m.json), T = JSON.parse(t.json), B = b ? JSON.parse(b.json) : M, same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
-    const item = {}; for (const f of Object.keys(M)) item[f] = same(M[f], B[f]) ? T[f] : M[f];
+    const item = {}; for (const f of Object.keys({ ...M, ...T })) item[f] = same(M[f], B[f]) ? T[f] : M[f];
     out.set(id, { at, json: JSON.stringify(item) });
     // Two different texts for one note: keep the one that lost as its own note.
     const lost = same(item.body, T.body) ? M : T;
@@ -87,7 +87,7 @@ async function read(fresh) {
   if (r.status === 404) {
     const about = await call(repo); check(about);
     if (!about.ok) throw problem('key', "Your sync key can't open the planner-data repository. Make a new one from Settings.");
-    remote = new Map(); extra = []; before = false; sha = ''; etag = ''; return;
+    remote = new Map(); extra = []; version = 2; sha = ''; etag = ''; return;
   }
   if (!r.ok) throw problem('net', 'Your plans could not be read. Trying again soon.');
   const bytes = new Uint8Array(await r.arrayBuffer()); remote = unpack(new TextDecoder().decode(bytes)); sha = await blobSha(bytes); etag = r.headers.get('etag') || '';
@@ -97,7 +97,7 @@ async function write(items) {
   const r = await call(file, { method: 'PUT', body: JSON.stringify({ message: 'Update planner', content: base64(bytes), ...(sha ? { sha } : {}) }) });
   if (r.status === 409 || r.status === 422) return false; // another device saved first
   check(r); if (!r.ok) throw problem('net', 'Your plans could not be saved. Trying again soon.');
-  sha = await blobSha(bytes); etag = ''; remote = items; before = false; return true;
+  sha = await blobSha(bytes); etag = ''; remote = items; version = 2; return true;
 }
 
 async function sync() {
@@ -109,8 +109,13 @@ async function sync() {
     const ats = load('planner-ats'); let next = Date.now();
     const mine = split(local.data, id => base.get(id)?.at ?? ats.get(id) ?? (ats.set(id, next), next++));
     if (!base.size && remote.has('settings')) mine.set('settings', remote.get('settings'));
-    // A device still on a version without books saves a copy that lacks them. That doesn't mean they were deleted.
-    const theirs = new Map(remote); if (before) for (const [id, v] of base) if (id.startsWith('books_') && !theirs.has(id)) theirs.set(id, v);
+    // A device still on an older version saves a copy without books or covers. That doesn't mean they were deleted.
+    const theirs = new Map(remote);
+    for (const [id, v] of base) {
+      if (!id.startsWith('books_')) continue; const t = theirs.get(id);
+      if (!t) { if (version < 2) theirs.set(id, v); continue; }
+      const T = JSON.parse(t.json), { cover } = JSON.parse(v.json); if (cover && T.cover === undefined) theirs.set(id, { ...t, json: JSON.stringify({ ...T, cover }) });
+    }
     const all = merge(base, mine, theirs, load('planner-sent')), data = join(all);
     if (!Store.save(data)) throw problem('full', 'This browser is not letting the planner save.');
     keep('planner-base', theirs); keep('planner-ats', new Map([...all].map(([id, v]) => [id, v.at])));
@@ -122,11 +127,30 @@ async function sync() {
   }
   throw problem('net', 'Still trying to save your latest changes.');
 }
+// Cover photos never change once saved, so each one is copied once, as its own file.
+const wait = new Map(); // photo id -> when to look for it again, and how long to wait after that
+async function photos() {
+  const ids = [...new Set(Planner.data().data.books.map(b => b.cover).filter(Boolean))]; let there; try { there = new Set(JSON.parse(get('planner-photos')) || []); } catch { there = new Set(); }
+  for (const id of ids) {
+    const at = `${repo}/contents/covers/${id}.jpg`, data = Covers.data.get(id);
+    if (data && !there.has(id)) {
+      const r = await call(at, { method: 'PUT', body: JSON.stringify({ message: 'Add a cover', content: data.split(',')[1] }) });
+      if (r.status === 409) { plan(1500); return; } check(r);
+      if (r.ok || r.status === 422) { there.add(id); set('planner-photos', JSON.stringify([...there])); } // 422: already there
+    } else if (!data && !(wait.get(id)?.at > Date.now())) {
+      const r = await call(at, { headers: { Accept: 'application/vnd.github.raw+json' } }); check(r);
+      const d = r.ok && `data:image/jpeg;base64,${base64(new Uint8Array(await r.arrayBuffer()))}`;
+      if (Covers.ok(d)) { Covers.data.set(id, d); there.add(id); set('planner-photos', JSON.stringify([...there])); Covers.keep(id, d).catch(() => {}); Covers.changed(); }
+      else { const by = Math.min(36e5, (wait.get(id)?.by || 5000) * 2); wait.set(id, { by, at: Date.now() + by }); } // not uploaded yet
+    }
+  }
+}
 async function run() {
   if (!key) return; if (running) { again = true; return; }
   running = true; again = false; clearTimeout(timer); first = 0;
   try {
     await (navigator.locks ? navigator.locks.request('planner-sync', sync) : sync());
+    await Promise.resolve(navigator.locks ? navigator.locks.request('planner-photos', photos) : photos()).catch(e => { if (e.code === 'key') throw e; plan(20000); });
     failures = 0; banner(''); state(`Syncing is on. Last synced at ${new Date().toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })}.`);
   } catch (e) {
     failures++; const text = e.code ? e.message : 'You seem to be offline. Your changes are safe here and will sync later.';
@@ -153,12 +177,12 @@ if (owner && !Store.synced) {
       if (!r.ok) throw problem('key', "That key can't open a repository called planner-data. Check that the repository exists and that the key was given access to it.");
       if (!(await r.json()).private) throw problem('key', 'Your planner-data repository is public. Make it private first, so nobody else can read your plans.');
       set('planner-key', key); if (get('planner-key') !== key) throw problem('full', 'This browser is not letting the planner save the key.');
-      for (const k of ['planner-base', 'planner-ats', 'planner-sent']) set(k, null);
+      for (const k of ['planner-base', 'planner-ats', 'planner-sent', 'planner-photos']) set(k, null);
       etag = ''; remote = null; Planner.dropExamples(); $('ghKey').value = ''; panel(); await run();
     } catch (e) { key = ''; state(e.code ? e.message : "GitHub can't be reached right now. Check your connection and try again."); }
     $('ghGo').disabled = false;
   };
-  $('ghStop').onclick = () => { key = ''; clearTimeout(timer); for (const k of ['planner-key', 'planner-base', 'planner-ats', 'planner-sent']) set(k, null); panel(); banner(''); state('Syncing is off on this device. Your plans are still here.'); };
+  $('ghStop').onclick = () => { key = ''; clearTimeout(timer); for (const k of ['planner-key', 'planner-base', 'planner-ats', 'planner-sent', 'planner-photos']) set(k, null); panel(); banner(''); state('Syncing is off on this device. Your plans are still here.'); };
   $('ghNow').onclick = () => { state('Syncing'); run(); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden || first) run(); });
   addEventListener('online', run); addEventListener('pageshow', ev => { if (ev.persisted) run(); });

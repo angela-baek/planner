@@ -99,6 +99,10 @@
     <h2 id="bkHead">New book</h2>
     <label>Title <input id="bkTitle" maxlength="200" autocomplete="off" placeholder="What's the book called?"></label>
     <label>Author <input id="bkAuthor" maxlength="120" autocomplete="off"></label>
+    <div class="pick"><span>Cover</span><div class="art"><div id="bkPic"></div><div>
+      <div class="acts"><button type="button" id="bkAdd">Add photo</button><button type="button" id="bkOff" class="danger">Remove</button></div>
+      <p class="tip">You can also paste a picture or drag one in.</p><p class="err" id="bkErr" role="alert"></p></div></div>
+      <input type="file" id="bkFile" accept="image/*" hidden></div>
     <div class="pick"><span>Shelf</span><div id="bkShelf" role="group" aria-label="Shelf"><button type="button" data-shelf="now">Reading</button><button type="button" data-shelf="want">Want to read</button><button type="button" data-shelf="done">Finished</button></div></div>
     <div class="two" id="bkNow">
       <label>On page <input type="number" id="bkPage" min="0" inputmode="numeric"></label>
@@ -153,6 +157,7 @@
 
 <div id="toast" role="status" hidden><span></span> <button>Undo</button></div>
 <script src="store.js"></script>
+<script src="covers.js"></script>
 <script src="app.js"></script>
 <script src="sync.js"></script>
 <script src="github.js"></script>
