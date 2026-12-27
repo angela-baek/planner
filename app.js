@@ -6,6 +6,7 @@ const icons = {
   today: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0',
   week: 'M4 4h16v16H4zM9.3 4v16M14.6 4v16M4 9h5M14.6 13H20',
   todo: 'M4 6l2 2 3-4M4 15l2 2 3-4M13 7h7M13 16h7', notes: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
+  diary: 'M5 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5zM9 3v18M12.5 8h3',
   library: 'M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14',
   down: 'M6 9l6 6 6-6', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', find: 'M4 11a7 7 0 1 0 14 0 7 7 0 0 0-14 0M16 16l5 5',
   gear: 'M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
@@ -143,6 +144,12 @@ const views = {
     return `<div class="notes ${n ? 'open' : ''}">${side(S.tabs.map(t => [t.id, t.name, S.notes.filter(x => x.tab === t.id).length]), noteTab, '<button data-act="tab">Add tab</button>', noteTab ? '<button data-act="tabedit">Edit tab</button>' : '')}<div class="list"><div class="rows" id="ntRows">${noteRows()}</div></div>
       <div class="edit">${n ? `<div class="acts"><button class="icon back" data-act="back" aria-label="All notes">${svg(icons.prev)}</button>${S.tabs.length ? `<select id="ntTab" autocomplete="off" aria-label="Tab"><option value="">No tab</option>${S.tabs.map(t => `<option value="${t.id}" ${t.id === n.tab ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : ''}<span></span><button data-act="pin" aria-pressed="${n.pin}">${n.pin ? 'Unpin' : 'Pin'}</button><button class="danger" data-act="notedel">Delete</button></div><input id="ntTitle" maxlength="120" placeholder="Title" aria-label="Note title" value="${esc(n.title)}" autocomplete="off"><textarea id="ntBody" autocomplete="off" maxlength="60000" placeholder="Write anything" aria-label="Note"></textarea>` : '<p class="none">Pick a note, or press + to start one.</p>'}</div></div>`;
   },
+  diary() {
+    if (!diaryOpen || newCode) return lockPage();
+    const e = entry();
+    return `<div class="notes diary ${e ? 'open' : ''}"><div class="list"><div class="rows" id="drRows">${diaryRows()}</div><button class="change" data-act="newcode">Change passcode</button></div>
+      <div class="edit">${e ? `<div class="acts"><button class="icon back" data-act="diaryback" aria-label="All entries">${svg(icons.prev)}</button><input type="date" id="drDay" autocomplete="off" aria-label="Day" value="${e.day}"><span></span><button class="danger" data-act="diarydel">Delete</button></div><h2 id="drHead">${longDay(e.day)}</h2><textarea id="drBody" autocomplete="off" maxlength="60000" placeholder="How was your day?" aria-label="Diary entry"></textarea>` : '<p class="none">Pick a day, or press + to write.</p>'}</div></div>`;
+  },
 };
 // Note tabs in a list beside the notes. On a phone it's one button that opens the list.
 const side = (items, on, add, extra) => `<div class="side ${sideOpen ? 'open' : ''}"><button class="pickone" data-act="side" aria-expanded="${sideOpen}">${esc(items.find(i => i[0] === on)?.[1] || 'All notes')}${svg(icons.down)}</button>
@@ -153,6 +160,64 @@ const cover = b => Covers.src(b.cover) ? `<span class="cover pic"><img src="${es
 const rating = n => n ? `<span class="rating" role="img" aria-label="${n} of 5 stars">${svg(icons.star).repeat(n)}</span>` : '';
 const goalsIn = start => S.goals.filter(g => g.week >= start && g.week <= plus(start, 6));
 const noteRows = () => S.notes.filter(n => !noteTab || n.tab === noteTab).sort((a, b) => b.pin - a.pin || b.at - a.at).map(n => `<div class="row"><button class="t" data-note="${n.id}" ${n.id === noteId ? 'aria-current="true"' : ''}>${esc(n.title || 'Untitled')}<small>${n.pin ? 'Pinned. ' : ''}${esc(n.body.slice(0, 80)) || 'Empty'}</small></button></div>`).join('') || '<p class="none">No notes yet. Press + to start one.</p>';
+
+// ---- diary ----
+// The passcode keeps the diary off the screen. It doesn't encrypt the entries, and search and backups skip them while it's locked.
+let diaryOpen = false, entryId = '', draft = null, newCode = false, pin = '', firstPin = '', pinNote = '', pinBusy = false, touched = Date.now(), left = 0;
+const longDay = k => say(k, { weekday: 'long', month: 'long', day: 'numeric', ...(k.slice(0, 4) !== today().slice(0, 4) && { year: 'numeric' }) });
+const entry = () => S.diary.find(e => e.id === entryId) || (draft?.id === entryId ? draft : null); // a draft is saved once something is typed
+const diaryRows = () => [...S.diary].sort((a, b) => b.day.localeCompare(a.day) || b.at - a.at).map(e => `<div class="row"><button class="t" data-entry="${e.id}" ${e.id === entryId ? 'aria-current="true"' : ''}>${longDay(e.day)}<small>${esc(e.body.slice(0, 80)) || 'Empty'}</small></button></div>`).join('') || '<p class="none">Nothing here yet. Press + to write your first entry.</p>';
+const lock = () => S.locks[0];
+const DAY = 864e5;
+function lockPage() {
+  const l = lock(), making = !l || newCode, wait = l?.reset && l.reset > Date.now();
+  const head = making ? (firstPin ? 'Type it once more' : l ? 'Choose a new passcode' : 'Choose a 4-digit passcode') : 'Enter your passcode';
+  const forgot = making ? (l ? '<button data-act="oldcode">Cancel</button>' : '') : !l.reset ? '<button data-act="forgot">Forgot passcode?</button>'
+    : wait ? `<p>You can choose a new passcode on ${new Date(l.reset).toLocaleDateString('en', { weekday: 'long' })} at ${new Date(l.reset).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })}.</p><button data-act="remembered">Never mind</button>` : '<button data-act="newcode">Choose a new passcode</button>';
+  return `<div class="lock"><h2>${head}</h2><div class="dots" id="pinDots" role="img"></div><p class="err" id="pinNote" role="alert"></p>
+    <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, 'back'].map(n => n === '' ? '<span></span>' : `<button data-pin="${n}" ${n === 'back' ? 'aria-label="Delete a digit"' : ''}>${n === 'back' ? svg('M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5') : n}</button>`).join('')}</div><div class="forgot">${forgot}</div></div>`;
+}
+function showPin() {
+  if (!$('pinDots')) return;
+  $('pinDots').innerHTML = [0, 1, 2, 3].map(i => `<i class="${i < pin.length ? 'on' : ''}"></i>`).join(''); $('pinDots').setAttribute('aria-label', `${pin.length} of 4 digits`); $('pinNote').textContent = pinNote;
+}
+async function scramble(code, salt = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('')) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${code}`));
+  return `${salt}:${[...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('')}`;
+}
+// Wrong tries are counted on this device: after five, each further one costs 30 seconds.
+const tries = () => { try { return JSON.parse(localStorage.getItem('planner-tries')) || { n: 0, until: 0 }; } catch { return { n: 0, until: 0 }; } };
+const keepTries = t => { try { t ? localStorage.setItem('planner-tries', JSON.stringify(t)) : localStorage.removeItem('planner-tries'); } catch { /* not counted */ } };
+async function press(k) {
+  if (pinBusy || view !== 'diary' || !$('pinDots')) return;
+  pinNote = ''; pin = k === 'back' ? pin.slice(0, -1) : (pin + k).slice(0, 4); showPin();
+  if (pin.length < 4) return;
+  const code = pin, l = lock(), making = !l || newCode; pinBusy = true;
+  try {
+    await new Promise(r => setTimeout(r, 120)); // lets the fourth dot show
+    if (making) {
+      if (!firstPin) firstPin = code;
+      else if (firstPin !== code) { firstPin = ''; pinNote = "Those didn't match. Start again."; }
+      else { S.locks = [{ id: 'diary', code: await scramble(code), reset: 0 }]; firstPin = ''; newCode = false; diaryOpen = true; keepTries(null); store(); }
+    } else {
+      const t = tries(), secs = Math.ceil((t.until - Date.now()) / 1000);
+      if (secs > 0) pinNote = `Too many tries. Wait ${secs} seconds.`;
+      else if (await scramble(code, l.code.split(':')[0]) === l.code) { diaryOpen = true; keepTries(null); if (l.reset) { l.reset = 0; store(); } }
+      else { keepTries({ n: t.n + 1, until: t.n >= 4 ? Date.now() + 30000 : 0 }); pinNote = t.n >= 4 ? "That's not it. Wait 30 seconds, then try again." : "That's not it. Try again."; }
+    }
+  } finally { pin = ''; pinBusy = false; }
+  touched = Date.now(); if (view !== 'diary') shut(); else draw();
+}
+function shut() { diaryOpen = newCode = false; entryId = pin = firstPin = pinNote = ''; draft = null; }
+const shutNow = () => { if (view !== 'diary' || !(diaryOpen || newCode)) return; shut(); draw(); };
+document.addEventListener('keydown', ev => {
+  touched = Date.now(); if (view !== 'diary' || !$('pinDots') || document.querySelector('dialog[open]') || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const k = ev.key === 'Backspace' ? 'back' : /^\d$/.test(ev.key) ? ev.key : ''; if (k) { ev.preventDefault(); press(k); }
+});
+document.addEventListener('pointerdown', () => { touched = Date.now(); });
+// Locks again after a minute away, or five minutes without a touch.
+document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 6e4) shutNow(); });
+setInterval(() => { if (Date.now() - touched > 3e5 || (document.hidden && Date.now() - left > 6e4)) shutNow(); }, 10000);
 
 // Puts overlapping events side by side.
 function lanes(list) {
@@ -167,18 +232,19 @@ function lanes(list) {
 }
 
 const typing = ['ntTitle', 'ntBody'];
-const names = { today: 'Today', week: 'Week', todo: 'To-do', notes: 'Notes', library: 'Library' };
+const names = { today: 'Today', week: 'Week', todo: 'To-do', notes: 'Notes', diary: 'Diary', library: 'Library' };
 function draw() {
   const box = $('view'), wk = $('wk'), pos = wk && [wk.scrollTop, wk.scrollLeft], top = box.scrollTop, same = box.dataset.v === view;
   const start = weekOf(cur), end = plus(start, 6);
   $('page').dataset.v = view;
   $('title').innerHTML = view === 'week' ? `<span class="slim">${say(cur, { month: 'long' })}${svg(icons.down)}</span><span class="wide">${say(start, { month: 'short', day: 'numeric' })} to ${say(end, start.slice(0, 7) === end.slice(0, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}</span>` : names[view];
   $('nav').innerHTML = Object.keys(names).map(v => `<button data-view="${v}" ${v === view ? 'aria-current="page"' : ''}>${svg(icons[v])}${names[v]}</button>`).join('');
-  $('add').setAttribute('aria-label', { todo: 'Add to-do', notes: 'Add note', library: 'Add book' }[view] || 'Add event');
+  $('add').setAttribute('aria-label', { todo: 'Add to-do', notes: 'Add note', diary: 'Add diary entry', library: 'Add book' }[view] || 'Add event'); $('add').hidden = view === 'diary' && (!diaryOpen || newCode);
   $('step').hidden = view !== 'week'; $('jump').value = cur;
   $('sample').hidden = !Store.kinds.some(k => S[k].some(x => x.id.startsWith('ex-')));
   box.className = view === 'week' ? 'weekview' : ''; box.innerHTML = views[view](); box.dataset.v = view; box.scrollTop = same ? top : 0;
   if (view === 'notes' && $('ntBody')) $('ntBody').value = S.notes.find(n => n.id === noteId).body;
+  if (view === 'diary') { showPin(); if ($('drBody')) $('drBody').value = entry().body; }
   if (view === 'week') {
     const w = $('wk');
     if (pos && weekSeen === start) [w.scrollTop, w.scrollLeft] = pos;
@@ -187,7 +253,7 @@ function draw() {
   }
 }
 function tickLine() { const l = $('line'), n = new Date(); if (l) l.style.top = (n.getHours() * 60 + n.getMinutes()) * 52 / 60 + 'px'; }
-function go(v) { view = v; sideOpen = false; weekSeen = ''; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); draw(); }
+function go(v) { if (v !== 'diary') shut(); view = v; sideOpen = false; weekSeen = ''; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); draw(); }
 
 // ---- event form ----
 let editing = null, occ = '';
@@ -350,6 +416,11 @@ const acts = {
   sweep: () => remove('Done items cleared.', () => { S.tasks = S.tasks.filter(t => !t.done); }),
   note: () => { const n = { id: id(), title: '', body: '', pin: false, tab: noteTab, at: Date.now() }; S.notes.push(n); noteId = n.id; commit(); $('ntTitle').focus(); },
   back: () => { noteId = ''; draw(); }, pin: () => { const n = S.notes.find(x => x.id === noteId); n.pin = !n.pin; commit(); },
+  diary: () => { draft = { id: id(), day: today(), body: '', at: Date.now() }; entryId = draft.id; draw(); $('drBody').focus(); },
+  diaryback: () => { entryId = ''; draw(); },
+  diarydel: () => { const gone = entryId; entryId = ''; if (draft?.id === gone && !S.diary.some(e => e.id === gone)) { draft = null; draw(); return; } remove('Entry deleted.', () => { S.diary = S.diary.filter(e => e.id !== gone); }); },
+  newcode: () => { newCode = true; pin = firstPin = pinNote = ''; draw(); }, oldcode: () => { newCode = false; pin = firstPin = pinNote = ''; draw(); },
+  forgot: () => { lock().reset = Date.now() + DAY; pin = pinNote = ''; commit(); }, remembered: () => { lock().reset = 0; commit(); },
   notedel: () => { const gone = noteId; noteId = ''; remove('Note deleted.', () => { S.notes = S.notes.filter(n => n.id !== gone); }); },
 };
 document.addEventListener('click', ev => {
@@ -361,6 +432,8 @@ document.addEventListener('click', ev => {
   else if (d.ev) { $('fdDlg').close(); openEvent(S.events.find(e => e.id === d.ev), d.on); }
   else if (d.task) { $('fdDlg').close(); openTask(S.tasks.find(t => t.id === d.task)); }
   else if (d.note) { $('fdDlg').close(); noteId = d.note; if (view !== 'notes') noteTab = ''; go('notes'); }
+  else if (d.entry) { entryId = d.entry; draw(); }
+  else if (d.pin) press(d.pin);
   else if (d.book) { $('fdDlg').close(); openBook(S.books.find(x => x.id === d.book)); }
   else if (d.finish) finish(d.finish);
   else if (d.goal) openGoal(S.goals.find(g => g.id === d.goal));
@@ -371,6 +444,7 @@ document.addEventListener('click', ev => {
 $('view').addEventListener('change', ev => { const i = ev.target.dataset.done, g = ev.target.dataset.gdone;
   if (g) { S.goals.find(x => x.id === g).done = ev.target.checked; commit(); $('g-' + g)?.focus({ preventScroll: true }); }
   if (ev.target.dataset.page) { const b = S.books.find(x => x.id === ev.target.dataset.page), n = whole(ev.target.value); b.page = b.pages ? Math.min(n, b.pages) : n; commit(); }
+  if (ev.target.id === 'drDay' && ev.target.value) { const e = entry(); e.day = ev.target.value; $('drHead').textContent = longDay(e.day); store(); $('drRows').innerHTML = diaryRows(); }
   if (ev.target.id === 'ntTab') { S.notes.find(n => n.id === noteId).tab = ev.target.value; if (noteTab) noteTab = ev.target.value; commit(); }
   if (i) { S.tasks.find(t => t.id === i).done = ev.target.checked; commit(); $('d-' + i)?.focus({ preventScroll: true }); } });
 $('view').addEventListener('submit', ev => {
@@ -378,6 +452,11 @@ $('view').addEventListener('submit', ev => {
   S.tasks.push({ id: id(), title, due: '', list: 'Personal', star: false, done: false }); commit(); $('qkTitle').focus();
 });
 $('view').addEventListener('input', ev => {
+  if (ev.target.id === 'drBody') {
+    const e = entry(); if (!e) { entryId = ''; draw(); return; }
+    if (e === draft) { S.diary.push(e); draft = null; }
+    e.body = $('drBody').value; e.at ||= Date.now(); store(); $('drRows').innerHTML = diaryRows(); return;
+  }
   if (!typing.includes(ev.target.id)) return; const n = S.notes.find(x => x.id === noteId);
   if (!n) { noteId = ''; draw(); return; }
   if (n.id.startsWith('ex-')) n.id = noteId = id();
@@ -390,7 +469,7 @@ const step = n => { cur = plus(cur, 7 * n); draw(); };
 $('jump').onclick = () => { try { $('jump').showPicker(); } catch { /* the browser opens it by itself */ } };
 $('jump').onchange = () => { if ($('jump').value) { cur = $('jump').value; weekSeen = ''; draw(); } };
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('now').onclick = () => { cur = today(); weekSeen = ''; draw(); };
-$('add').onclick = () => view === 'todo' ? openTask(null) : view === 'notes' ? acts.note() : view === 'library' ? openBook(null) : acts.event();
+$('add').onclick = () => view === 'todo' ? openTask(null) : view === 'notes' ? acts.note() : view === 'diary' ? acts.diary() : view === 'library' ? openBook(null) : acts.event();
 $('clear').onclick = () => remove('Examples cleared.', () => { for (const k of Store.kinds) S[k] = S[k].filter(x => !x.id.startsWith('ex-')); if (noteId.startsWith('ex-')) noteId = ''; });
 $('find').onclick = () => { $('fdText').value = ''; search(); $('fdDlg').showModal(); $('fdText').focus(); };
 function search() {
@@ -473,7 +552,8 @@ function backup() {
   const ids = [...new Set(S.books.map(b => b.cover).filter(Boolean))], covers = {}; let size = 0;
   for (const c of ids) { const d = Covers.data.get(c); if (d && size + d.length < 3e6) { covers[c] = d; size += d.length; } }
   const left = ids.length - Object.keys(covers).length;
-  return { text: JSON.stringify(ids.length ? { ...S, covers } : S), left: left ? ` ${left} cover photo${left > 1 ? 's' : ''} couldn't be included, so keep ${left > 1 ? 'those pictures' : 'that picture'} too.` : '' };
+  const { diary, locks, ...rest } = S, skip = locks.length && !diaryOpen; // a locked diary stays out of the backup
+  return { text: JSON.stringify({ ...(skip ? rest : S), ...(ids.length && { covers }) }), left: (skip && diary.length ? " Your diary is locked, so it isn't in there. To include it, unlock it and open Settings from the Diary page." : '') + (left ? ` ${left} cover photo${left > 1 ? 's' : ''} couldn't be included, so keep ${left > 1 ? 'those pictures' : 'that picture'} too.` : '') };
 }
 // Saves the photos that came with a backup.
 async function takeCovers(d, covers) {
@@ -504,11 +584,14 @@ $('stAdd').onclick = async () => {
 $('stLoad').onclick = async () => {
   let d = null, raw = null; try { raw = JSON.parse($('stText').value); d = Store.check(raw); } catch { /* not a backup */ }
   if (!d) { $('stMsg').textContent = "That doesn't look like a planner backup."; return; }
-  const lost = await takeCovers(d, raw.covers); $('stDlg').close(); noteId = ''; remove('Backup restored.' + lost, () => { S = d; });
+  const lost = await takeCovers(d, raw.covers); $('stDlg').close(); noteId = '';
+  if (!Array.isArray(raw.diary)) d.diary = S.diary; // that backup was made while the diary was locked
+  if (S.locks.length) d.locks = S.locks;
+  remove('Backup restored.' + lost, () => { S = d; });
 };
 
 let day = today();
-setInterval(() => { tickLine(); if (day !== today() && !document.querySelector('dialog[open]') && view !== 'notes') { if (cur === day) cur = today(); day = today(); draw(); } }, 30000);
+setInterval(() => { tickLine(); if (day !== today() && !document.querySelector('dialog[open]') && view !== 'notes' && view !== 'diary') { if (cur === day) cur = today(); day = today(); draw(); } }, 30000);
 // Another tab saved: show its changes.
 addEventListener('storage', ev => { if (ev.key === Store.key && !Store.synced) { S = Store.load() || S; draw(); } });
 addEventListener('hashchange', () => { const v = location.hash.slice(1); if (names[v]) go(v); });
@@ -528,6 +611,10 @@ window.Planner = {
     if (typing.includes(f) && n) { // keep the cursor where it is
       for (const [box, text] of [[$('ntTitle'), n.title], [$('ntBody'), n.body]]) if (box.value !== text) { const at = box.selectionStart; box.value = text; box.setSelectionRange(at, at); }
       $('ntRows').innerHTML = noteRows(); return;
+    }
+    if (f === 'drBody' && entry()) {
+      const box = $('drBody'), text = entry().body; if (box.value !== text) { const at = box.selectionStart; box.value = text; box.setSelectionRange(at, at); }
+      $('drRows').innerHTML = diaryRows(); return;
     }
     const quick = $('qkTitle')?.value, page = f?.startsWith('pg-') && $(f).value; draw();
     if (page !== false && page !== undefined && $(f)) { $(f).value = page; $(f).focus(); }

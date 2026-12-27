@@ -55,11 +55,12 @@ function merge(base, mine, theirs, sent) {
     const M = JSON.parse(m.json), T = JSON.parse(t.json), B = b ? JSON.parse(b.json) : M, same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
     const item = {}; for (const f of Object.keys({ ...M, ...T })) item[f] = same(M[f], B[f]) ? T[f] : M[f];
     out.set(id, { at, json: JSON.stringify(item) });
-    // Two different texts for one note: keep the one that lost as its own note.
+    // Two different texts for one note or diary entry: keep the one that lost as its own item.
     const lost = same(item.body, T.body) ? M : T;
-    if (id.startsWith('notes_') && !same(lost.body, item.body) && !(b && same(lost.body, B.body))) {
-      const copy = { ...lost, id: crypto.randomUUID(), title: `${T.title || 'Untitled'} (other device)`.slice(0, 140) };
-      out.set(`notes_${copy.id}`, { at: at + 1, json: JSON.stringify(copy) });
+    const kind = id.split('_')[0];
+    if (['notes', 'diary'].includes(kind) && !same(lost.body, item.body) && !(b && same(lost.body, B.body))) {
+      const copy = { ...lost, id: crypto.randomUUID(), ...(kind === 'notes' && { title: `${T.title || 'Untitled'} (other device)`.slice(0, 140) }) };
+      out.set(`${kind}_${copy.id}`, { at: at + 1, json: JSON.stringify(copy) });
     }
   }
   return out;

@@ -2,7 +2,7 @@
 // github.js then shares the website's copy between devices.
 const Store = {
   key: 'planner-v1',
-  kinds: ['events', 'tasks', 'notes', 'goals', 'tabs', 'books'],
+  kinds: ['events', 'tasks', 'notes', 'goals', 'tabs', 'books', 'diary', 'locks'],
   synced: typeof window.claude?.use === 'function' || /(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname),
   push: () => {}, // sync.js replaces this
   saved: () => {}, // github.js replaces this
@@ -37,6 +37,9 @@ const Store = {
         shelf: ['now', 'want', 'done'].includes(b.shelf) ? b.shelf : 'want', page: count(b.page), pages: count(b.pages), stars: Math.min(5, count(b.stars)), note: str(b.note), end: opt(b.end, day),
         // '' means the photo was removed; no cover at all can also mean an older version dropped it.
         ...(typeof b.cover === 'string' && /^[\w.-]{0,120}$/.test(b.cover) && { cover: b.cover }) })),
+      diary: (Array.isArray(d.diary) ? d.diary : []).filter(e => e && day.test(e.day)).map(e => ({ id: id(e.id), day: e.day, body: str(e.body), at: Number(e.at) || 0 })),
+      // The diary's passcode, scrambled. reset: when a forgotten passcode can be replaced.
+      locks: (Array.isArray(d.locks) ? d.locks : []).filter(l => l?.id === 'diary' && /^[\da-f]{32}:[\da-f]{64}$/.test(l.code)).slice(0, 1).map(l => ({ id: 'diary', code: l.code, reset: Number(l.reset) || 0 })),
       weekStart: d.weekStart === 1 ? 1 : 0,
     };
   },
