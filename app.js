@@ -182,7 +182,7 @@ function draw() {
   if (view === 'week') {
     const w = $('wk');
     if (pos && weekSeen === start) [w.scrollTop, w.scrollLeft] = pos;
-    else { const hour = today() >= start && today() <= end ? Math.max(0, new Date().getHours() - 2) : 7; w.scrollTop = Math.min(hour, 7) * 52 + (hour > 10 ? (hour - 7) * 52 : 0); w.scrollLeft = w.querySelector(`[data-col="${cur}"]`).offsetLeft - 58; }
+    else { const hour = today() >= start && today() <= end ? Math.max(0, new Date().getHours() - 2) : 7; w.scrollTop = Math.min(hour, 7) * 52 + (hour > 10 ? (hour - 7) * 52 : 0); w.scrollLeft = w.querySelector(`[data-col="${cur}"]`).offsetLeft - w.offsetLeft - 58; }
     weekSeen = start; tickLine();
   }
 }
@@ -425,16 +425,20 @@ const looks = [
   ['butter', 'Butter and Burgundy', '#f6e3a1', '#f6e3a1 #6d1a2d #c98b94 #fbf2d3'],
   ['raspberry', 'Raspberry Sorbet', '#ff9fb8', '#d42e6b #ff9fb8 #ffe0e6 #7c1d45'],
   ['bellini', 'Peach Bellini', '#fbc1b0', '#f58c6c #e25d75 #fbc1b0 #8e3b46'],
+  ['peppermint', 'Peppermint', '#bfe6d6', '#bfe6d6 #c8283f #ffd3d8 #eaf6f1'],
+  ['burgsky', 'Burgundy Sky', '#b8d6ee', '#b8d6ee #6e1c36 #f3c9d3'],
   'Orange and yellow',
   ['cafe', 'Paprika Cafe', '#e5a657', '#b53324 #e5a657 #dfbc94 #f5e2ce'],
   ['fruit', 'Fruit Stand', '#f7dcad', '#f7dcad #b83e4b #736428 #93a29d'],
   ['lemon', 'Limoncello', '#b3d9e0', '#edd5c0 #b3d9e0 #92ada4 #f2d6a1 #f1a805'],
   ['aperitivo', 'Aperitivo', '#f59bb0', '#f0592a #f59bb0 #ffd9a8 #8e1f3b'],
   ['desert', 'Desert Sunset', '#f2b79a', '#c75b39 #7b3f61 #f2b79a #f6d9a8'],
+  ['persimmon', 'Persimmon and Lilac', '#cdbcf0', '#f0643c #cdbcf0 #ffd2c2'],
   'Green',
   ['gelato', 'Pistachio Gelato', '#a9be7b', '#a9be7b #5e7345 #f3c6c9 #e9efd8'],
   ['eucalyptus', 'Eucalyptus Blush', '#7fa38c', '#7fa38c #e8a0a8 #d5e3da #3f5b4c'],
   ['plumpi', 'Pistachio and Plum', '#dce6c8', '#dce6c8 #6f5a7e'],
+  ['jade', 'Jade Rose', '#1c7a68', '#1c7a68 #f9bfcd #f28ba4 #e6f4f0'],
   'Blue and purple',
   ['blue', 'The Blue Edit', '#0b1f3b', '#0b1f3b #f4f1ea #bfd3e6'],
   ['hydrangea', 'Blue Hydrangea', '#6c8fd0', '#6c8fd0 #2f4478 #c9d8f3 #c7b8e6'],
@@ -444,6 +448,8 @@ const looks = [
   ['eastbay', 'East Bay', '#474c80', '#474c80 #f8f7e2'],
   ['wisteria', 'Wisteria Lace', '#90a2c9', '#90a2c9 #f6f0e4'],
   ['kashmir', 'Kashmir Garden', '#596498', '#596498 #d2e8ae #739cbd #b3dcd6 #447d51'],
+  ['santorini', 'Santorini', '#2550c4', '#2550c4 #ffffff #e5438c #fbc4da'],
+  ['peri', 'Periwinkle Peach', '#949cf2', '#949cf2 #ffcabb #ffa891 #dfe1fa'],
   'Brown and black',
   ['espresso', 'Espresso Martini', '#b9c7da', '#3b241b #8a5a3c #dcc6ba #b9c7da'],
   ['noir', 'Parisian Noir', '#1d1b20', '#1d1b20 #b89b72 #e8dfd3 #b5455a'],
