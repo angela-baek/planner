@@ -2,7 +2,7 @@
 // github.js then shares the website's copy between devices.
 const Store = {
   key: 'planner-v1',
-  kinds: ['events', 'tasks', 'notes', 'goals', 'tabs', 'books', 'diary', 'locks'],
+  kinds: ['events', 'tasks', 'notes', 'goals', 'tabs', 'books', 'diary', 'locks', 'pins', 'boards'],
   synced: typeof window.claude?.use === 'function' || /(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname),
   push: () => {}, // sync.js replaces this
   saved: () => {}, // github.js replaces this
@@ -23,6 +23,8 @@ const Store = {
     const id = v => /^[\w-]{1,60}$/.test(v) ? v : crypto.randomUUID();
     const count = v => Number.isInteger(v) && v > 0 && v < 100000 ? v : 0;
     const color = v => Number.isInteger(v) && v >= 0 && v < 18 ? v : 0;
+    // '' means the photo was removed; no photo at all can also mean an older version dropped it.
+    const photo = x => typeof x.cover === 'string' && /^[\w.-]{0,120}$/.test(x.cover) && { cover: x.cover };
     return {
       events: d.events.filter(e => e && day.test(e.date)).map(e => ({
         id: id(e.id), title: str(e.title), date: e.date, last: opt(e.last, day),
@@ -34,9 +36,9 @@ const Store = {
       goals: (Array.isArray(d.goals) ? d.goals : []).filter(g => g && day.test(g.week)).map(g => ({ id: id(g.id), week: g.week, text: str(g.text), done: !!g.done })),
       tabs: (Array.isArray(d.tabs) ? d.tabs : []).filter(Boolean).map(t => ({ id: id(t.id), name: str(t.name) })),
       books: (Array.isArray(d.books) ? d.books : []).filter(Boolean).map(b => ({ id: id(b.id), title: str(b.title), author: str(b.author),
-        shelf: ['now', 'want', 'done'].includes(b.shelf) ? b.shelf : 'want', page: count(b.page), pages: count(b.pages), stars: Math.min(5, count(b.stars)), note: str(b.note), end: opt(b.end, day),
-        // '' means the photo was removed; no cover at all can also mean an older version dropped it.
-        ...(typeof b.cover === 'string' && /^[\w.-]{0,120}$/.test(b.cover) && { cover: b.cover }) })),
+        shelf: ['now', 'want', 'done'].includes(b.shelf) ? b.shelf : 'want', page: count(b.page), pages: count(b.pages), stars: Math.min(5, count(b.stars)), note: str(b.note), end: opt(b.end, day), ...photo(b) })),
+      pins: (Array.isArray(d.pins) ? d.pins : []).filter(Boolean).map(p => ({ id: id(p.id), board: str(p.board), text: str(p.text), from: str(p.from), at: Number(p.at) || 0, ...photo(p) })),
+      boards: (Array.isArray(d.boards) ? d.boards : []).filter(Boolean).map(b => ({ id: id(b.id), name: str(b.name) })),
       diary: (Array.isArray(d.diary) ? d.diary : []).filter(e => e && day.test(e.day)).map(e => ({ id: id(e.id), day: e.day, body: str(e.body), at: Number(e.at) || 0 })),
       // The diary's passcode, scrambled. reset: when a forgotten passcode can be replaced.
       locks: (Array.isArray(d.locks) ? d.locks : []).filter(l => l?.id === 'diary' && /^[\da-f]{32}:[\da-f]{64}$/.test(l.code)).slice(0, 1).map(l => ({ id: 'diary', code: l.code, reset: Number(l.reset) || 0 })),

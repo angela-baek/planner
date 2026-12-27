@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>My planner</title>
-<meta name="claude:search" content="A personal planner app with a weekly calendar by hour, a to-do list, notes, weekly goals, a diary with a passcode, a library for books, a focus timer and countdowns. A person adds events, ticks off tasks, writes notes and tracks what they are reading. Near-white pages with a pale green frame, bold tulip pink and fresh green, with many color schemes to pick from. Also called an agenda, organiser or bullet journal.">
+<meta name="claude:search" content="A personal planner app with a weekly calendar by hour, a to-do list, notes, weekly goals, a diary with a passcode, a library for books, a scrapbook of photos and quotes, a focus timer and countdowns. A person adds events, ticks off tasks, writes notes and tracks what they are reading. Near-white pages with a pale green frame, bold tulip pink and fresh green, with many color schemes to pick from. Also called an agenda, organiser or bullet journal.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#edf5d3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@500;600;700&display=swap">
@@ -114,6 +114,23 @@
   </form>
 </dialog>
 
+<dialog id="pnDlg" aria-labelledby="pnHead">
+  <form autocomplete="off" id="pnForm" novalidate>
+    <h2 id="pnHead">New pin</h2>
+    <div id="pnPic" hidden></div>
+    <div class="acts"><button type="button" id="pnAdd">Add photo</button><button type="button" id="pnOff" class="danger">Remove</button></div>
+    <p class="tip">You can also paste a picture or drag one in.</p>
+    <input type="file" id="pnFile" accept="image/*" hidden>
+    <label>Words <textarea autocomplete="off" id="pnText" rows="3" maxlength="4000" placeholder="A favorite line, a lyric, a thought"></textarea></label>
+    <label>From (optional) <input id="pnFrom" maxlength="120" autocomplete="off" placeholder="Drama, book or song"></label>
+    <label>Tab <select autocomplete="off" id="pnBoard"></select></label>
+    <p class="err" id="pnErr" role="alert"></p>
+    <div class="acts"><button type="button" id="pnDel" class="danger">Delete</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="moDlg" aria-label="More pages"><div id="moGrid"></div></dialog>
+
 <dialog id="fcDlg" aria-labelledby="fcHead">
   <form autocomplete="off" id="fcForm" novalidate>
     <h2 id="fcHead">Focus timer</h2>
@@ -126,7 +143,7 @@
 
 <dialog id="fdDlg" aria-labelledby="fdHead">
   <h2 id="fdHead">Search</h2>
-  <label>Events, to-dos and notes <input type="search" id="fdText" autocomplete="off"></label>
+  <label>Events, to-dos, notes, books and pins <input type="search" id="fdText" autocomplete="off"></label>
   <div id="fdOut" class="rows"></div>
   <div class="acts"><span></span><button type="button" data-close>Close</button></div>
 </dialog>

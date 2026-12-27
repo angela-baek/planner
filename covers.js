@@ -1,4 +1,4 @@
-// Book cover photos. They're shrunk on this device first and kept apart from the plans, which hold only each photo's id.
+// Photos for book covers and the scrapbook. They're shrunk on this device first and kept apart from the plans, which hold only each photo's id.
 // On the website they're saved in this browser, and github.js copies them to the private repository. In Claude they're private uploads.
 const Covers = {
   data: new Map(), // id -> small JPEG as a data: address
@@ -27,16 +27,18 @@ const Covers = {
     Covers.changed();
   },
   picture: src => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => no(new Error('not a picture')); i.src = src; }),
-  draw(img, w, h) {
+  draw(img, w, h, quality = 0.8) {
     const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.8);
+    return c.toDataURL('image/jpeg', quality);
   },
   // Big enough to look sharp on a shelf, small enough to sync quickly.
-  async shrink(file) {
+  async shrink(file, big = false) {
     const img = await Covers.picture(await new Promise((yes, no) => { const r = new FileReader(); r.onload = () => yes(r.result); r.onerror = no; r.readAsDataURL(file); }));
-    const w = img.naturalWidth, h = img.naturalHeight, by = Math.min(1, Math.max(320 / w, 480 / h), 1000 / Math.max(w, h));
-    const data = Covers.draw(img, w * by, h * by); if (!Covers.ok(data)) throw new Error('not a picture');
+    const w = img.naturalWidth, h = img.naturalHeight, by = Math.min(1, big ? 800 / w : Math.max(320 / w, 480 / h), (big ? 1300 : 1000) / Math.max(w, h));
+    let data = Covers.draw(img, w * by, h * by);
+    for (let q = 0.7; q > 0.3 && data.length >= 400000; q -= 0.15) data = Covers.draw(img, w * by, h * by, q);
+    if (!Covers.ok(data)) throw new Error('not a picture');
     return data;
   },
   blob(data) { const s = atob(data.split(',')[1]), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Blob([b], { type: 'image/jpeg' }); },

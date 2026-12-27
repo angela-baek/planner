@@ -128,14 +128,14 @@ async function sync() {
   }
   throw problem('net', 'Still trying to save your latest changes.');
 }
-// Cover photos never change once saved, so each one is copied once, as its own file.
+// Photos never change once saved, so each one is copied once, as its own file.
 const wait = new Map(); // photo id -> when to look for it again, and how long to wait after that
 async function photos() {
-  const ids = [...new Set(Planner.data().data.books.map(b => b.cover).filter(Boolean))]; let there; try { there = new Set(JSON.parse(get('planner-photos')) || []); } catch { there = new Set(); }
+  const ids = Planner.photos(); let there; try { there = new Set(JSON.parse(get('planner-photos')) || []); } catch { there = new Set(); }
   for (const id of ids) {
     const at = `${repo}/contents/covers/${id}.jpg`, data = Covers.data.get(id);
     if (data && !there.has(id)) {
-      const r = await call(at, { method: 'PUT', body: JSON.stringify({ message: 'Add a cover', content: data.split(',')[1] }) });
+      const r = await call(at, { method: 'PUT', body: JSON.stringify({ message: 'Add a photo', content: data.split(',')[1] }) });
       if (r.status === 409) { plan(1500); return; } check(r);
       if (r.ok || r.status === 422) { there.add(id); set('planner-photos', JSON.stringify([...there])); } // 422: already there
     } else if (!data && !(wait.get(id)?.at > Date.now())) {
