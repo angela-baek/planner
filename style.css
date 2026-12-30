@@ -110,7 +110,7 @@ section+section{margin-top:26px}
 .col{position:relative;height:1248px;border-left:1px solid var(--line);background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 52px);cursor:pointer}
 .col.is{background-color:var(--soft)}
 .col button{position:absolute;min-height:0;border-radius:7px;padding:2px 6px;text-align:start;font-size:13px;line-height:1.25;font-weight:600;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;border:1px solid var(--paper);overflow-wrap:anywhere}
-.school{background:none}.col.is.school{background:none}.col .per{left:2px;right:2px;background:var(--soft);border:1px solid var(--line);font-weight:500;gap:1px}
+.school{background:none}.col .per{left:0;right:0;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:1px 5px;font-size:11px;font-weight:500;color:var(--dim)}.col .per.last{border-bottom:1px solid var(--line)}
 .seg{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--soft)}.seg button{min-height:42px;background:none;border-radius:10px}.seg [aria-pressed=true]{background:var(--red);color:var(--on)}
 #dyEdit{justify-self:start;padding-inline:0}@media(min-width:700px){#peDlg{width:560px;max-width:94vw}}
 #peRows{display:grid;gap:8px}.prow{display:grid;grid-template-columns:minmax(0,1fr) 138px 138px 36px;gap:6px;align-items:center}.prow .icon{width:36px;background:none}.prow input{padding-inline:8px!important}
