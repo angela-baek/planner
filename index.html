@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>My planner</title>
-<meta name="claude:search" content="A personal planner app with a weekly calendar by hour, a to-do list, notes, weekly goals, a diary with a passcode, a library for books, a scrapbook of photos and quotes, a focus timer and countdowns. A person adds events, ticks off tasks, writes notes and tracks what they are reading. Near-white pages with a pale green frame, bold tulip pink and fresh green, with many color schemes to pick from. Also called an agenda, organiser or bullet journal.">
+<meta name="claude:search" content="A personal planner app with a weekly calendar by hour or by school period, a to-do list, notes, weekly goals, a diary with a passcode, a library for books, a scrapbook of photos and quotes, a focus timer and countdowns. A person adds events, ticks off tasks, writes notes and tracks what they are reading. Near-white pages with a pale green frame, bold tulip pink and fresh green, with many color schemes to pick from. Also called an agenda, organiser or bullet journal.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#edf5d3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@500;600;700&display=swap">
@@ -51,6 +51,7 @@
       <label>Date <input autocomplete="off" type="date" id="evDate"></label>
       <label id="evLastBox">Last day <input autocomplete="off" type="date" id="evLast"></label>
     </div>
+    <label id="evPerBox" hidden>Period <select autocomplete="off" id="evPer"></select></label>
     <div class="two" id="evTimes">
       <label>Starts <input autocomplete="off" type="time" id="evStart"></label>
       <label>Ends <input autocomplete="off" type="time" id="evEnd"></label>
@@ -64,6 +65,26 @@
     <label class="tick"><input type="checkbox" id="evCount"> Show a countdown on the Today page</label>
     <p class="err" id="evErr" role="alert"></p>
     <div class="acts"><button type="button" id="evDel" class="danger">Delete</button><button type="button" id="evSkip" class="danger">Delete this one only</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="dyDlg" aria-labelledby="dyHead">
+  <form autocomplete="off" id="dyForm" novalidate>
+    <h2 id="dyHead"></h2>
+    <div class="seg" id="dyKind" role="group" aria-label="Layout"><button type="button" data-kind="hours">Hourly</button><button type="button" data-kind="school">School hours</button></div>
+    <label>Use it for <select autocomplete="off" id="dyFor"></select></label>
+    <button type="button" id="dyEdit" class="danger">Edit period times</button>
+    <div class="acts"><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="peDlg" aria-labelledby="peHead">
+  <form autocomplete="off" id="peForm" novalidate>
+    <h2 id="peHead">Period times</h2>
+    <div id="peRows"></div>
+    <button type="button" id="peAdd">Add a period</button>
+    <p class="err" id="peErr" role="alert"></p>
+    <div class="acts"><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>
   </form>
 </dialog>
 

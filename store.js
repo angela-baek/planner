@@ -2,7 +2,7 @@
 // github.js then shares the website's copy between devices.
 const Store = {
   key: 'planner-v1',
-  kinds: ['events', 'tasks', 'notes', 'goals', 'tabs', 'books', 'diary', 'locks', 'pins', 'boards'],
+  kinds: ['events', 'tasks', 'notes', 'goals', 'tabs', 'books', 'diary', 'locks', 'pins', 'boards', 'periods', 'days'],
   synced: typeof window.claude?.use === 'function' || /(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname),
   push: () => {}, // sync.js replaces this
   saved: () => {}, // github.js replaces this
@@ -42,6 +42,9 @@ const Store = {
       diary: (Array.isArray(d.diary) ? d.diary : []).filter(e => e && day.test(e.day)).map(e => ({ id: id(e.id), day: e.day, body: str(e.body), at: Number(e.at) || 0 })),
       // The diary's passcode, scrambled. reset: when a forgotten passcode can be replaced.
       locks: (Array.isArray(d.locks) ? d.locks : []).filter(l => l?.id === 'diary' && /^[\da-f]{32}:[\da-f]{64}$/.test(l.code)).slice(0, 1).map(l => ({ id: 'diary', code: l.code, reset: Number(l.reset) || 0 })),
+      // School hours: the periods, and which weekdays (w0 is Sunday) or single dates use them.
+      periods: (Array.isArray(d.periods) ? d.periods : []).filter(p => p && time.test(p.start) && time.test(p.end) && p.start < p.end).map(p => ({ id: id(p.id), name: str(p.name), start: p.start, end: p.end })),
+      days: (Array.isArray(d.days) ? d.days : []).filter(x => x && (day.test(x.id) || /^w[0-6]$/.test(x.id))).map(x => ({ id: x.id, school: !!x.school })),
       weekStart: d.weekStart === 1 ? 1 : 0,
     };
   },

@@ -11,7 +11,7 @@ const icons = {
   library: 'M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14',
   down: 'M6 9l6 6 6-6', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', find: 'M4 11a7 7 0 1 0 14 0 7 7 0 0 0-14 0M16 16l5 5',
   gear: 'M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 0 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
-  add: 'M12 5v14M5 12h14', star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.200l-5.600 3.100 1.200-6.300L3 9.600l6.300-.8z',
+  add: 'M12 5v14M5 12h14', off: 'M6 6l12 12M18 6L6 18', star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.200l-5.600 3.100 1.200-6.300L3 9.600l6.300-.8z',
 };
 
 // Dates are kept as local "YYYY-MM-DD" text, so time zones never shift a day.
@@ -88,6 +88,15 @@ function occurrence(e, k) {
 }
 const eventsOn = k => S.events.map(e => ({ e, on: occurrence(e, k) })).filter(x => x.on)
   .sort((a, b) => a.e.start.localeCompare(b.e.start) || a.e.title.localeCompare(b.e.title));
+// ---- school hours ----
+// The first periods aren't saved until they're edited.
+const periods = () => S.periods.length ? [...S.periods].sort((a, b) => a.start.localeCompare(b.start)) : [
+  ['Period 1', '08:30', '09:20'], ['Period 2', '09:30', '10:20'], ['Period 3', '10:30', '11:20'], ['Period 4', '11:30', '12:20'], ['Lunch', '12:20', '13:40'], ['Period 5', '13:40', '14:30'],
+  ['Period 6', '14:40', '15:30'], ['Period 7', '15:40', '16:30'], ['Period 8', '16:40', '17:30'], ['Self study 1', '19:00', '21:00'], ['Self study 2', '22:00', '24:00'],
+].map(([name, start, end], i) => ({ id: `period-${i}`, name, start, end }));
+const everyWeek = k => !!S.days.find(x => x.id === 'w' + date(k).getDay())?.school;
+const isSchool = k => S.days.find(x => x.id === k)?.school ?? everyWeek(k);
+const periodOf = (k, start, end) => start && isSchool(k) ? periods().find(p => p.start === start && p.end === end) : undefined;
 const tasksOn = k => S.tasks.filter(t => t.due === k);
 const when = e => e.start ? `${time(e.start)} to ${time(e.end)}` : 'All day';
 function countdowns() {
@@ -101,7 +110,7 @@ function countdowns() {
 }
 
 // ---- pieces ----
-const eventRow = ({ e, on }) => `<div class="row"><span class="dot k${e.color}"></span><button class="t" data-ev="${e.id}" data-on="${on}">${esc(e.title)}<small>${when(e)}${e.repeat ? ', repeats' : ''}</small></button></div>`;
+const eventRow = ({ e, on }) => `<div class="row"><span class="dot k${e.color}"></span><button class="t" data-ev="${e.id}" data-on="${on}">${esc(e.title)}<small>${periodOf(on, e.start, e.end) ? esc(periodOf(on, e.start, e.end).name) + ', ' : ''}${when(e)}${e.repeat ? ', repeats' : ''}</small></button></div>`;
 const taskRow = (t, plain) => `<div class="row ${t.done ? 'done' : ''}"><label class="box"><input type="checkbox" data-done="${t.id}" id="d-${t.id}" ${t.done ? 'checked' : ''} aria-label="Done: ${esc(t.title)}"></label><button class="t" data-task="${t.id}">${esc(t.title)}${t.due && !plain ? `<small class="${t.due < today() && !t.done ? 'late' : ''}">${short(t.due)}</small>` : ''}</button>${t.star ? `<span class="star" role="img" aria-label="Important">${svg(icons.star)}</span>` : ''}</div>`;
 const rank = (a, b) => a.done - b.done || b.star - a.star || (a.due || '9').localeCompare(b.due || '9');
 
@@ -116,10 +125,11 @@ const views = {
   },
   week() {
     const start = weekOf(cur), t = today(), days = [...Array(7)].map((_, i) => plus(start, i));
-    const heads = days.map(k => `<div class="wh ${k === t ? 'is' : ''}"><span>${say(k, { weekday: 'short' })} <b>${date(k).getDate()}</b></span>${eventsOn(k).filter(x => !x.e.start).map(x => `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}">${esc(x.e.title)}</button>`).join('')}${tasksOn(k).filter(x => !x.done).map(x => `<button data-task="${x.id}">☐ ${esc(x.title)}</button>`).join('')}</div>`).join('');
-    const cols = days.map(k => `<div class="col ${k === t ? 'is' : ''}" data-col="${k}">${lanes(eventsOn(k).filter(x => x.e.start)).map(x => {
+    const heads = days.map(k => `<div class="wh ${k === t ? 'is' : ''}"><button class="dayb" data-day="${k}" aria-label="${longDay(k)}, ${isSchool(k) ? 'school hours' : 'hourly'}. Change">${say(k, { weekday: 'short' })} <b>${date(k).getDate()}</b>${svg(icons.down)}</button>${eventsOn(k).filter(x => !x.e.start).map(x => `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}">${esc(x.e.title)}</button>`).join('')}${tasksOn(k).filter(x => !x.done).map(x => `<button data-task="${x.id}">☐ ${esc(x.title)}</button>`).join('')}</div>`).join('');
+    const bands = periods().map((p, i) => { const a = mins(p.start), h = (mins(p.end) - a) * 52 / 60; return k => `<button class="per" data-per="${i}" data-on="${k}" style="top:${a * 52 / 60}px;height:${h}px" aria-label="Add to ${esc(p.name)}, ${time(p.start)} to ${time(p.end)}">${esc(p.name)}${h > 34 ? `<small>${time(p.start).slice(0, -3)} to ${time(p.end).slice(0, -3)}</small>` : ''}</button>`; });
+    const cols = days.map(k => `<div class="col ${k === t ? 'is' : ''} ${isSchool(k) ? 'school' : ''}" data-col="${k}">${isSchool(k) ? bands.map(b => b(k)).join('') : ''}${lanes(eventsOn(k).filter(x => x.e.start)).map(x => {
       const a = mins(x.e.start), h = Math.max(24, (mins(x.e.end) - a) * 52 / 60);
-      return `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}" style="top:${a * 52 / 60}px;height:${h}px;left:${x.lane / x.of * 100}%;width:${100 / x.of}%">${esc(x.e.title)}${h > 40 ? `<small>${time(x.e.start)}</small>` : ''}</button>`; }).join('')}${k === t ? '<div class="line" id="line"></div>' : ''}</div>`).join('');
+      return `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}" style="top:${a * 52 / 60}px;height:${h}px;left:${x.lane / x.of * 100}%;width:${100 / x.of}%">${esc(x.e.title)}${h > 40 ? `<small>${esc(periodOf(x.on, x.e.start, x.e.end)?.name || time(x.e.start))}</small>` : ''}</button>`; }).join('')}${k === t ? '<div class="line" id="line"></div>' : ''}</div>`).join('');
     const goals = goalsIn(start);
     const panel = `<aside class="goals ${goalsOpen ? 'open' : ''}" aria-label="Weekly goals"><div class="head"><h2>Weekly goals</h2><button data-act="goals" aria-expanded="${goalsOpen}">${goalsOpen ? 'Hide' : goals.length ? `${goals.filter(g => g.done).length} of ${goals.length} done` : 'Show'}</button></div><div class="body">${goals.map(g => `<div class="goal ${g.done ? 'done' : ''}"><label class="box"><input type="checkbox" data-gdone="${g.id}" id="g-${g.id}" ${g.done ? 'checked' : ''} aria-label="Done: ${esc(g.text)}"></label><button data-goal="${g.id}">${esc(g.text)}</button></div>`).join('') || '<p>Pick up to three things that matter this week.</p>'}${goals.length < 3 ? '<button data-act="goal">Add goal</button>' : ''}</div></aside>`;
     return `${panel}<div class="wk" id="wk" tabindex="0" aria-label="Week by hour"><div class="wkin"><div class="wh corner"><button data-act="goals" aria-expanded="${goalsOpen}">Goals${goals.length ? `<small>${goals.filter(g => g.done).length}/${goals.length}</small>` : ''}</button></div>${heads}<div class="hours">${[...Array(23)].map((_, i) => `<span style="top:${(i + 1) * 52}px">${time(clock((i + 1) * 60))}</span>`).join('')}</div>${cols}</div></div>`;
@@ -276,11 +286,16 @@ function go(v) { if (v !== 'diary') shut(); view = v; sideOpen = false; weekSeen
 
 // ---- event form ----
 let editing = null, occ = '';
-function form() { const all = $('evAll').checked; $('evTimes').hidden = all; $('evLastBox').hidden = !all; $('evUntilBox').hidden = !$('evRepeat').value; }
-function openEvent(e, on, at) {
+function form() { const all = $('evAll').checked; $('evTimes').hidden = all; $('evLastBox').hidden = !all; $('evUntilBox').hidden = !$('evRepeat').value; periodPick(); }
+function periodPick() { // on a school day, a period can be picked instead of typing its times
+  const d = $('evDate').value, on = !!d && !$('evAll').checked && isSchool(d); $('evPerBox').hidden = !on; if (!on) return;
+  $('evPer').innerHTML = '<option value="">Other times</option>' + periods().map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  $('evPer').value = periodOf(d, $('evStart').value, $('evEnd').value.replace(/^00:00$/, '24:00'))?.id || '';
+}
+function openEvent(e, on, at, to) {
   editing = e || null; occ = on || '';
   const n = new Date(), a = at ?? Math.min(22, n.getHours() + 1) * 60;
-  const v = e || { title: '', date: on, last: '', start: clock(a), end: clock(Math.min(a + 60, 1440)), repeat: '', until: '', color: 1, note: '', count: false };
+  const v = e || { title: '', date: on, last: '', start: clock(a), end: clock(to ?? Math.min(a + 60, 1440)), repeat: '', until: '', color: 1, note: '', count: false };
   $('evHead').textContent = e ? 'Edit event' : 'New event'; $('evTitle').value = v.title; $('evDate').value = v.date; $('evLast').value = v.last || v.date;
   $('evAll').checked = !v.start; $('evStart').value = v.start || '09:00'; $('evEnd').value = (v.end || '10:00').replace('24:', '00:');
   $('evRepeat').value = v.repeat; $('evUntil').value = v.until; $('evNote').value = v.note; $('evCount').checked = v.count; $('evErr').textContent = '';
@@ -292,6 +307,8 @@ $('evColors').insertAdjacentHTML('beforeend', [[2, 'Light pink'], [0, 'Tulip pin
   [12, 'Mint'], [13, 'Forest'], [14, 'Sky'], [15, 'Blue'], [16, 'Lavender'], [17, 'Purple']].map(([i, n]) => `<label><input type="radio" name="color" value="${i}" aria-label="${n}"><span class="k${i}"></span></label>`).join(''));
 $('evAll').onchange = $('evRepeat').onchange = form;
 $('evStart').onchange = () => { const a = $('evStart').value, b = $('evEnd').value; if (a && b && b !== '00:00' && b <= a) $('evEnd').value = clock(Math.min(mins(a) + 60, 1440)).replace('24:', '00:'); };
+$('evStart').addEventListener('change', periodPick); $('evEnd').addEventListener('change', periodPick); $('evDate').addEventListener('change', periodPick);
+$('evPer').onchange = () => { const p = periods().find(x => x.id === $('evPer').value); if (p) { $('evStart').value = p.start; $('evEnd').value = p.end.replace('24:', '00:'); } };
 $('evForm').onsubmit = ev => {
   ev.preventDefault();
   const all = $('evAll').checked, d = $('evDate').value, last = all ? $('evLast').value : '', start = all ? '' : $('evStart').value, rep = $('evRepeat').value;
@@ -306,6 +323,41 @@ $('evForm').onsubmit = ev => {
 };
 $('evDel').onclick = () => { $('evDlg').close(); remove('Event deleted.', () => { S.events = S.events.filter(e => e.id !== editing.id); }); };
 $('evSkip').onclick = () => { $('evDlg').close(); remove('That one was deleted.', () => { S.events.find(e => e.id === editing.id)?.skip.push(occ); }); };
+
+// ---- layout of a day, and the period times ----
+let dayOn = '', daySchool = false;
+function dayForm() {
+  for (const b of $('dyKind').children) b.setAttribute('aria-pressed', (b.dataset.kind === 'school') === daySchool);
+  $('dyEdit').hidden = !daySchool;
+}
+function openDay(k) {
+  dayOn = k; daySchool = isSchool(k); const n = date(k).getDay(), name = say(k, { weekday: 'long' });
+  $('dyHead').textContent = longDay(k); $('dyFor').innerHTML = `<option value="day">Just this day</option><option value="week">Every ${name}</option>${n % 6 ? '<option value="work">Monday to Friday</option>' : ''}`;
+  dayForm(); $('dyDlg').showModal();
+}
+$('dyKind').onclick = ev => { const b = ev.target.closest('button'); if (b) { daySchool = b.dataset.kind === 'school'; dayForm(); } };
+$('dyForm').onsubmit = ev => {
+  ev.preventDefault(); const what = $('dyFor').value, set = (i, school) => { S.days = [...S.days.filter(x => x.id !== i), { id: i, school }]; };
+  if (what === 'day') { S.days = S.days.filter(x => x.id !== dayOn); if (everyWeek(dayOn) !== daySchool) set(dayOn, daySchool); }
+  else {
+    const week = what === 'work' ? [1, 2, 3, 4, 5] : [date(dayOn).getDay()];
+    S.days = S.days.filter(x => x.id.startsWith('w') || x.id < today() && x.id !== dayOn || !week.includes(date(x.id).getDay())); // past days keep their own choice
+    for (const n of week) set('w' + n, daySchool);
+  }
+  $('dyDlg').close(); commit();
+};
+const periodRow = p => `<div class="prow" data-id="${esc(p.id)}"><input class="pname" maxlength="30" autocomplete="off" aria-label="Name" placeholder="Name" value="${esc(p.name)}"><input type="time" class="pfrom" autocomplete="off" aria-label="Starts" value="${p.start}"><input type="time" class="pto" autocomplete="off" aria-label="Ends" value="${p.end.replace('24:', '00:')}"><button type="button" class="icon" data-act="periodoff" aria-label="Remove">${svg(icons.off)}</button></div>`;
+$('dyEdit').onclick = () => { $('peErr').textContent = ''; $('peRows').innerHTML = periods().map(periodRow).join(''); $('peDlg').showModal(); $('peDlg').scrollTop = 0; };
+$('peAdd').onclick = () => { $('peRows').insertAdjacentHTML('beforeend', periodRow({ id: id(), name: '', start: '', end: '' })); $('peRows').lastElementChild.querySelector('input').focus(); };
+$('peForm').onsubmit = ev => {
+  ev.preventDefault();
+  const list = [...$('peRows').children].map(r => ({ id: r.dataset.id, name: r.querySelector('.pname').value.trim(), start: r.querySelector('.pfrom').value, end: r.querySelector('.pto').value.replace(/^00:00$/, '24:00') })).sort((a, b) => a.start.localeCompare(b.start));
+  const clash = list.findIndex((p, i) => i && p.start < list[i - 1].end);
+  $('peErr').textContent = !list.length ? 'Keep at least one period.' : list.some(p => !p.name || !p.start || !p.end) ? 'Give every period a name, a start and an end.'
+    : list.some(p => p.end <= p.start) ? `${list.find(p => p.end <= p.start).name} needs to end after it starts.` : clash > 0 ? `${list[clash - 1].name} and ${list[clash].name} overlap.` : '';
+  if ($('peErr').textContent) return;
+  S.periods = list; $('peDlg').close(); commit();
+};
 
 // ---- to-do form ----
 let task = null;
@@ -479,7 +531,10 @@ document.addEventListener('click', ev => {
   if ('close' in d) b.closest('dialog').close();
   else if (d.view) { $('moDlg').close(); go(d.view); }
   else if (d.look) { look(d.look); try { localStorage.setItem('planner-look', d.look); } catch { /* lasts until the page closes */ } }
+  else if (d.act === 'periodoff') b.closest('.prow').remove();
   else if (d.act) acts[d.act]();
+  else if (d.day) openDay(d.day);
+  else if (d.per) { const p = periods()[d.per]; cur = d.on; openEvent(null, d.on, mins(p.start), mins(p.end)); }
   else if (d.ev) { $('fdDlg').close(); openEvent(S.events.find(e => e.id === d.ev), d.on); }
   else if (d.task) { $('fdDlg').close(); openTask(S.tasks.find(t => t.id === d.task)); }
   else if (d.note) { $('fdDlg').close(); noteId = d.note; if (view !== 'notes') noteTab = ''; go('notes'); }
