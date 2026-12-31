@@ -98,6 +98,9 @@ const everyWeek = k => !!S.days.find(x => x.id === 'w' + date(k).getDay())?.scho
 const isSchool = k => S.days.find(x => x.id === k)?.school ?? everyWeek(k);
 const periodOf = (k, start, end) => start && isSchool(k) ? periods().find(p => p.start === start && p.end === end) : undefined;
 const tasksOn = k => S.tasks.filter(t => t.due === k);
+const inBox = t => t.due && t.period && isSchool(t.due) ? periods().find(p => p.id === t.period) : undefined;
+const boxTasks = (k, i) => tasksOn(k).filter(t => inBox(t)?.id === i).sort(rank);
+let HR = 52; // height of an hour; taller in a week with school hours, so to-dos fit in the boxes
 const when = e => e.start ? `${time(e.start)} to ${time(e.end)}` : 'All day';
 function countdowns() {
   const t = today();
@@ -111,8 +114,8 @@ function countdowns() {
 
 // ---- pieces ----
 const eventRow = ({ e, on }) => `<div class="row"><span class="dot k${e.color}"></span><button class="t" data-ev="${e.id}" data-on="${on}">${esc(e.title)}<small>${periodOf(on, e.start, e.end) ? esc(periodOf(on, e.start, e.end).name) + ', ' : ''}${when(e)}${e.repeat ? ', repeats' : ''}</small></button></div>`;
-const taskRow = (t, plain) => `<div class="row ${t.done ? 'done' : ''}"><label class="box"><input type="checkbox" data-done="${t.id}" id="d-${t.id}" ${t.done ? 'checked' : ''} aria-label="Done: ${esc(t.title)}"></label><button class="t" data-task="${t.id}">${esc(t.title)}${t.due && !plain ? `<small class="${t.due < today() && !t.done ? 'late' : ''}">${short(t.due)}</small>` : ''}</button>${t.star ? `<span class="star" role="img" aria-label="Important">${svg(icons.star)}</span>` : ''}</div>`;
-const rank = (a, b) => a.done - b.done || b.star - a.star || (a.due || '9').localeCompare(b.due || '9');
+const taskRow = (t, plain) => `<div class="row ${t.done ? 'done' : ''}"><label class="box"><input type="checkbox" data-done="${t.id}" id="d-${t.id}" ${t.done ? 'checked' : ''} aria-label="Done: ${esc(t.title)}"></label><button class="t" data-task="${t.id}">${esc(t.title)}${(t.due && !plain) || inBox(t) ? `<small class="${t.due < today() && !t.done ? 'late' : ''}">${[plain ? '' : short(t.due), esc(inBox(t)?.name || '')].filter(Boolean).join(', ')}</small>` : ''}</button>${t.star ? `<span class="star" role="img" aria-label="Important">${svg(icons.star)}</span>` : ''}</div>`;
+const rank = (a, b) => a.done - b.done || b.star - a.star || (a.due || '9').localeCompare(b.due || '9') || (inBox(a)?.start || '').localeCompare(inBox(b)?.start || '');
 
 const views = {
   today() {
@@ -124,16 +127,26 @@ const views = {
       <section><div class="head"><h2>To-do</h2><button data-act="task">Add to-do</button></div><div class="rows">${due.map(x => taskRow(x, x.due === t)).join('') || '<p class="none">Nothing due today.</p>'}</div></section></div></div>`;
   },
   week() {
-    const start = weekOf(cur), t = today(), days = [...Array(7)].map((_, i) => plus(start, i));
-    const heads = days.map(k => `<div class="wh ${k === t ? 'is' : ''}"><button class="dayb" data-day="${k}" aria-label="${longDay(k)}, ${isSchool(k) ? 'school hours' : 'hourly'}. Change">${say(k, { weekday: 'short' })} <b>${date(k).getDate()}</b>${svg(icons.down)}</button>${eventsOn(k).filter(x => !x.e.start).map(x => `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}">${esc(x.e.title)}</button>`).join('')}${tasksOn(k).filter(x => !x.done).map(x => `<button data-task="${x.id}">☐ ${esc(x.title)}</button>`).join('')}</div>`).join('');
+    const start = weekOf(cur), t = today(), days = [...Array(7)].map((_, i) => plus(start, i)); HR = days.some(isSchool) ? 72 : 52;
+    const heads = days.map(k => `<div class="wh ${k === t ? 'is' : ''}"><button class="dayb" data-day="${k}" aria-label="${longDay(k)}, ${isSchool(k) ? 'school hours' : 'hourly'}. Change">${say(k, { weekday: 'short' })} <b>${date(k).getDate()}</b>${svg(icons.down)}</button>${eventsOn(k).filter(x => !x.e.start).map(x => `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}">${esc(x.e.title)}</button>`).join('')}${tasksOn(k).filter(x => !x.done && !inBox(x)).map(x => `<button data-task="${x.id}">☐ ${esc(x.title)}</button>`).join('')}</div>`).join('');
     // Boxes drawn like the hours: each runs to the next period when only a short break lies between.
-    const ps = periods(), bands = ps.map((p, i) => { const a = mins(p.start), gap = ps[i + 1] ? mins(ps[i + 1].start) - mins(p.end) : 99, end = mins(p.end) + (gap <= 15 ? gap : 0); return k => `<button class="per ${gap > 15 ? 'last' : ''}" data-per="${i}" data-on="${k}" style="top:${a * 52 / 60}px;height:${(end - a) * 52 / 60}px" aria-label="Add to ${esc(p.name)}, ${time(p.start)} to ${time(p.end)}">${esc(p.name)}</button>`; });
-    const cols = days.map(k => `<div class="col ${k === t ? 'is' : ''} ${isSchool(k) ? 'school' : ''}" data-col="${k}">${isSchool(k) ? bands.map(b => b(k)).join('') : ''}${lanes(eventsOn(k).filter(x => x.e.start)).map(x => {
-      const a = mins(x.e.start), h = Math.max(24, (mins(x.e.end) - a) * 52 / 60);
-      return `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}" style="top:${a * 52 / 60}px;height:${h}px;left:${x.lane / x.of * 100}%;width:${100 / x.of}%">${esc(x.e.title)}${h > 40 ? `<small>${esc(periodOf(x.on, x.e.start, x.e.end)?.name || time(x.e.start))}</small>` : ''}</button>`; }).join('')}${k === t ? '<div class="line" id="line"></div>' : ''}</div>`).join('');
+    // A to-do added to a box is listed under its name. An event at the same time moves over to the right half.
+    const ps = periods(), px = m => m * HR / 60, cols = days.map(k => {
+      const list = lanes(eventsOn(k).filter(x => x.e.start)), boxes = !isSchool(k) ? [] : ps.map((p, i) => {
+        const a = mins(p.start), gap = ps[i + 1] ? mins(ps[i + 1].start) - mins(p.end) : 99;
+        return { p, i, a, end: mins(p.end) + (gap <= 15 ? gap : 0), last: gap > 15, tasks: boxTasks(k, p.id) };
+      });
+      const over = (x, b) => mins(x.e.start) < b.end && mins(x.e.end) > b.a;
+      return `<div class="col ${k === t ? 'is' : ''} ${isSchool(k) ? 'school' : ''}" data-col="${k}">${boxes.map(b => {
+        const fit = Math.max(1, Math.floor((px(b.end - b.a) - 14) / 22)), show = b.tasks.length > fit ? fit - 1 : b.tasks.length, left = b.tasks.length - show;
+        return `<button class="per ${b.last ? 'last' : ''}" data-per="${b.p.id}" data-on="${k}" style="top:${px(b.a)}px;height:${px(b.end - b.a)}px" aria-label="Add a to-do to ${esc(b.p.name)}, ${time(b.p.start)} to ${time(b.p.end)}">${esc(b.p.name)}</button>${b.tasks.length ? `<div class="pt ${b.tasks.length * 2 <= fit ? 'lines2' : ''}" style="top:${px(b.a) + 15}px;right:${list.some(x => over(x, b)) ? '50%' : 0}">${b.tasks.slice(0, show).map(x => `<div class="${x.done ? 'done' : ''}"><label><input type="checkbox" data-done="${x.id}" id="b-${x.id}" ${x.done ? 'checked' : ''} aria-label="Done: ${esc(x.title)}"></label><button data-task="${x.id}"><span>${esc(x.title)}</span></button></div>`).join('')}${left ? `<div><button data-more="${b.p.id}" data-on="${k}">${show ? `${left} more` : `${left} to-dos`}</button></div>` : ''}</div>` : ''}`;
+      }).join('')}${list.map(x => {
+        const h = Math.max(24, px(mins(x.e.end) - mins(x.e.start))), half = boxes.some(b => b.tasks.length && over(x, b)) ? 50 : 0, w = (100 - half) / x.of;
+        return `<button class="k${x.e.color}" data-ev="${x.e.id}" data-on="${x.on}" style="top:${px(mins(x.e.start))}px;height:${h}px;left:${half + x.lane * w}%;width:${w}%">${esc(x.e.title)}${h > 40 ? `<small>${esc(periodOf(x.on, x.e.start, x.e.end)?.name || time(x.e.start))}</small>` : ''}</button>`; }).join('')}${k === t ? '<div class="line" id="line"></div>' : ''}</div>`;
+    }).join('');
     const goals = goalsIn(start);
     const panel = `<aside class="goals ${goalsOpen ? 'open' : ''}" aria-label="Weekly goals"><div class="head"><h2>Weekly goals</h2><button data-act="goals" aria-expanded="${goalsOpen}">${goalsOpen ? 'Hide' : goals.length ? `${goals.filter(g => g.done).length} of ${goals.length} done` : 'Show'}</button></div><div class="body">${goals.map(g => `<div class="goal ${g.done ? 'done' : ''}"><label class="box"><input type="checkbox" data-gdone="${g.id}" id="g-${g.id}" ${g.done ? 'checked' : ''} aria-label="Done: ${esc(g.text)}"></label><button data-goal="${g.id}">${esc(g.text)}</button></div>`).join('') || '<p>Pick up to three things that matter this week.</p>'}${goals.length < 3 ? '<button data-act="goal">Add goal</button>' : ''}</div></aside>`;
-    return `${panel}<div class="wk" id="wk" tabindex="0" aria-label="Week by hour"><div class="wkin"><div class="wh corner"><button data-act="goals" aria-expanded="${goalsOpen}">Goals${goals.length ? `<small>${goals.filter(g => g.done).length}/${goals.length}</small>` : ''}</button></div>${heads}<div class="hours">${[...Array(23)].map((_, i) => `<span style="top:${(i + 1) * 52}px">${time(clock((i + 1) * 60))}</span>`).join('')}</div>${cols}</div></div>`;
+    return `${panel}<div class="wk" id="wk" style="--hr:${HR}px" tabindex="0" aria-label="Week by hour"><div class="wkin"><div class="wh corner"><button data-act="goals" aria-expanded="${goalsOpen}">Goals${goals.length ? `<small>${goals.filter(g => g.done).length}/${goals.length}</small>` : ''}</button></div>${heads}<div class="hours">${[...Array(23)].map((_, i) => `<span style="top:${(i + 1) * HR}px">${time(clock((i + 1) * 60))}</span>`).join('')}</div>${cols}</div></div>`;
   },
   todo() {
     const t = today(), all = [...S.tasks].sort(rank), open = all.filter(x => !x.done), done = all.filter(x => x.done);
@@ -263,7 +276,8 @@ const typing = ['ntTitle', 'ntBody'];
 const names = { today: 'Today', week: 'Week', todo: 'To-do', notes: 'Notes', diary: 'Diary', library: 'Library', scrap: 'Scrapbook' };
 const tucked = ['diary', 'library', 'scrap']; // behind More on a phone
 function draw() {
-  const box = $('view'), wk = $('wk'), pos = wk && [wk.scrollTop, wk.scrollLeft], top = box.scrollTop, same = box.dataset.v === view;
+  if ($('bxDlg').open) boxList();
+  const box = $('view'), wk = $('wk'), was = HR, pos = wk && [wk.scrollTop, wk.scrollLeft], top = box.scrollTop, same = box.dataset.v === view;
   const start = weekOf(cur), end = plus(start, 6);
   $('page').dataset.v = view;
   $('title').innerHTML = view === 'week' ? `<span class="slim">${say(cur, { month: 'long' })}${svg(icons.down)}</span><span class="wide">${say(start, { month: 'short', day: 'numeric' })} to ${say(end, start.slice(0, 7) === end.slice(0, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}</span>` : names[view];
@@ -277,12 +291,12 @@ function draw() {
   if (view === 'diary') { showPin(); if ($('drBody')) $('drBody').value = entry().body; }
   if (view === 'week') {
     const w = $('wk');
-    if (pos && weekSeen === start) [w.scrollTop, w.scrollLeft] = pos;
-    else { const hour = today() >= start && today() <= end ? Math.max(0, new Date().getHours() - 2) : 7; w.scrollTop = Math.min(hour, 7) * 52 + (hour > 10 ? (hour - 7) * 52 : 0); w.scrollLeft = w.querySelector(`[data-col="${cur}"]`).offsetLeft - w.offsetLeft - 58; }
+    if (pos && weekSeen === start) [w.scrollTop, w.scrollLeft] = [pos[0] * HR / was, pos[1]];
+    else { const hour = today() >= start && today() <= end ? Math.max(0, new Date().getHours() - 2) : 7; w.scrollTop = Math.min(hour, 7) * HR + (hour > 10 ? (hour - 7) * HR : 0); w.scrollLeft = w.querySelector(`[data-col="${cur}"]`).offsetLeft - w.offsetLeft - 58; }
     weekSeen = start; tickLine();
   }
 }
-function tickLine() { const l = $('line'), n = new Date(); if (l) l.style.top = (n.getHours() * 60 + n.getMinutes()) * 52 / 60 + 'px'; }
+function tickLine() { const l = $('line'), n = new Date(); if (l) l.style.top = (n.getHours() * 60 + n.getMinutes()) * HR / 60 + 'px'; }
 function go(v) { if (v !== 'diary') shut(); view = v; sideOpen = false; weekSeen = ''; if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v); draw(); }
 
 // ---- event form ----
@@ -362,13 +376,24 @@ $('peForm').onsubmit = ev => {
 
 // ---- to-do form ----
 let task = null;
-function openTask(t, due = '') {
-  task = t; $('tkHead').textContent = t ? 'Edit to-do' : 'New to-do'; $('tkTitle').value = t ? t.title : ''; $('tkDue').value = t ? t.due : due;
+let bx = ['', '']; // the day and period whose to-dos are listed in a pop-up
+function boxList() {
+  const p = periods().find(x => x.id === bx[1]), list = boxTasks(...bx); if (!p || !list.length) return $('bxDlg').close();
+  $('bxHead').textContent = p.name; $('bxRows').innerHTML = list.map(t => taskRow(t, true).replace(/<small.*?<\/small>/, '').replace(`id="d-`, 'id="x-')).join('');
+  $('bxAdd').dataset.per = p.id; $('bxAdd').dataset.on = bx[0];
+}
+function taskPeriods(on) { // on a school day a to-do can go in one of the boxes
+  const d = $('tkDue').value; $('tkPerBox').hidden = !d || !isSchool(d);
+  $('tkPer').innerHTML = '<option value="">Any time that day</option>' + periods().map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join(''); $('tkPer').value = periods().some(p => p.id === on) ? on : '';
+}
+$('tkDue').addEventListener('change', () => taskPeriods($('tkPer').value));
+function openTask(t, due = '', per = '') {
+  task = t; $('tkHead').textContent = t ? 'Edit to-do' : 'New to-do'; $('tkTitle').value = t ? t.title : ''; $('tkDue').value = t ? t.due : due; taskPeriods(t ? t.period : per);
   $('tkStar').checked = !!t?.star; $('tkDel').hidden = $('tkFocus').hidden = !t; $('tkDlg').showModal(); if (!t) $('tkTitle').focus();
 }
 $('tkForm').onsubmit = ev => {
   ev.preventDefault(); const title = $('tkTitle').value.trim(); if (!title) return $('tkTitle').focus();
-  const t = { id: task && !task.id.startsWith('ex-') ? task.id : id(), title, due: $('tkDue').value, list: task?.list || 'Personal', star: $('tkStar').checked, done: !!task?.done };
+  const t = { id: task && !task.id.startsWith('ex-') ? task.id : id(), title, due: $('tkDue').value, list: task?.list || 'Personal', star: $('tkStar').checked, done: !!task?.done, period: $('tkPerBox').hidden ? '' : $('tkPer').value };
   S.tasks = put(S.tasks, task, t); $('tkDlg').close(); commit();
 };
 $('tkDel').onclick = () => { $('tkDlg').close(); remove('To-do deleted.', () => { S.tasks = S.tasks.filter(t => t.id !== task.id); }); };
@@ -528,14 +553,15 @@ const acts = {
   notedel: () => { const gone = noteId; noteId = ''; remove('Note deleted.', () => { S.notes = S.notes.filter(n => n.id !== gone); }); },
 };
 document.addEventListener('click', ev => {
-  const b = ev.target.closest('button,.col'); if (!b) return; const d = b.dataset;
+  const b = ev.target.closest('button,.col'); if (!b || ev.target.closest('.pt label')) return; const d = b.dataset;
   if ('close' in d) b.closest('dialog').close();
   else if (d.view) { $('moDlg').close(); go(d.view); }
   else if (d.look) { look(d.look); try { localStorage.setItem('planner-look', d.look); } catch { /* lasts until the page closes */ } }
   else if (d.act === 'periodoff') b.closest('.prow').remove();
   else if (d.act) acts[d.act]();
   else if (d.day) openDay(d.day);
-  else if (d.per) { const p = periods()[d.per]; cur = d.on; openEvent(null, d.on, mins(p.start), mins(p.end)); }
+  else if (d.per) { cur = d.on; $('bxDlg').close(); openTask(null, d.on, d.per); }
+  else if (d.more) { bx = [d.on, d.more]; boxList(); $('bxDlg').showModal(); }
   else if (d.ev) { $('fdDlg').close(); openEvent(S.events.find(e => e.id === d.ev), d.on); }
   else if (d.task) { $('fdDlg').close(); openTask(S.tasks.find(t => t.id === d.task)); }
   else if (d.note) { $('fdDlg').close(); noteId = d.note; if (view !== 'notes') noteTab = ''; go('notes'); }
@@ -548,9 +574,9 @@ document.addEventListener('click', ev => {
   else if (d.min) $('fcMin').value = d.min;
   else if ('tab' in d && view === 'scrap') { board = d.tab; sideOpen = false; draw(); }
   else if ('tab' in d) { noteTab = d.tab; noteId = ''; sideOpen = false; draw(); }
-  else if (d.col) { cur = d.col; const y = ev.clientY - b.getBoundingClientRect().top; openEvent(null, d.col, Math.min(1410, Math.floor(y / 26) * 30)); }
+  else if (d.col) { cur = d.col; const y = ev.clientY - b.getBoundingClientRect().top; openEvent(null, d.col, Math.min(1410, Math.floor(y / HR * 2) * 30)); }
 });
-$('view').addEventListener('change', ev => { const i = ev.target.dataset.done, g = ev.target.dataset.gdone;
+document.addEventListener('change', ev => { const i = ev.target.dataset.done, g = ev.target.dataset.gdone;
   if (g) { S.goals.find(x => x.id === g).done = ev.target.checked; commit(); $('g-' + g)?.focus({ preventScroll: true }); }
   if (ev.target.dataset.page) { const b = S.books.find(x => x.id === ev.target.dataset.page), n = whole(ev.target.value); b.page = b.pages ? Math.min(n, b.pages) : n; commit(); }
   if (ev.target.id === 'drDay' && ev.target.value) { const e = entry(); e.day = ev.target.value; $('drHead').textContent = longDay(e.day); store(); $('drRows').innerHTML = diaryRows(); }

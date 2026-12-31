@@ -88,11 +88,18 @@
   </form>
 </dialog>
 
+<dialog id="bxDlg" aria-labelledby="bxHead">
+  <h2 id="bxHead"></h2>
+  <div class="rows" id="bxRows"></div>
+  <div class="acts"><span></span><button type="button" data-close>Close</button><button type="button" class="main" id="bxAdd">Add to-do</button></div>
+</dialog>
+
 <dialog id="tkDlg" aria-labelledby="tkHead">
   <form autocomplete="off" id="tkForm" novalidate>
     <h2 id="tkHead">Edit to-do</h2>
     <label>To-do <input id="tkTitle" maxlength="200" autocomplete="off" placeholder="What do you need to do?"></label>
     <label>Due date <input autocomplete="off" type="date" id="tkDue"></label>
+    <label id="tkPerBox" hidden>Period <select autocomplete="off" id="tkPer"></select></label>
     <label class="tick"><input type="checkbox" id="tkStar"> Important</label>
     <button type="button" id="tkFocus">Start a focus timer</button>
     <div class="acts"><button type="button" id="tkDel" class="danger">Delete</button><span></span><button type="button" data-close>Cancel</button><button class="main">Save</button></div>

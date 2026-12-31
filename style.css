@@ -105,12 +105,15 @@ section+section{margin-top:26px}
 .wh button{min-height:28px;font-size:13px;font-weight:500;padding:2px 6px;border-radius:6px;text-align:start;overflow:hidden;white-space:nowrap;color:var(--ink)}
 .wh .dayb{display:flex;align-items:center;gap:6px;min-height:36px;font-size:14px;color:var(--dim);padding:2px 5px;background:none}.dayb b{font:600 20px/32px Gabarito,sans-serif;color:var(--ink);min-width:32px;height:32px;text-align:center;border-radius:50%}.dayb svg{width:14px;height:14px;margin-left:-3px}
 .wh.is .dayb b{background:var(--pop);color:var(--onpop)}
-.hours{position:sticky;left:0;z-index:3;background:var(--paper);height:1248px}
+.hours{position:sticky;left:0;z-index:3;background:var(--paper);height:calc(24*var(--hr))}
 .hours span{position:absolute;right:8px;font-size:13px;color:var(--dim);transform:translateY(-50%);white-space:nowrap}
-.col{position:relative;height:1248px;border-left:1px solid var(--line);background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 52px);cursor:pointer}
+.col{position:relative;height:calc(24*var(--hr));border-left:1px solid var(--line);background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px var(--hr));cursor:pointer}
 .col.is{background-color:var(--soft)}
 .col button{position:absolute;min-height:0;border-radius:7px;padding:2px 6px;text-align:start;font-size:13px;line-height:1.25;font-weight:600;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;border:1px solid var(--paper);overflow-wrap:anywhere}
 .school{background:none}.col .per{left:0;right:0;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:1px 5px;font-size:11px;font-weight:500;color:var(--dim)}.col .per.last{border-bottom:1px solid var(--line)}
+.pt{position:absolute;left:0;pointer-events:none}.pt>div{display:flex;align-items:flex-start;min-height:22px;padding-right:4px}.pt label{flex:none;width:23px;height:22px;display:grid;place-items:center;pointer-events:auto;cursor:pointer}.pt input[type=checkbox]{width:14px;height:14px;margin:0;border-radius:4px;border-width:1.5px}
+.col .pt button{position:static;flex:0 1 auto;min-width:0;padding:3px 0;border:0;border-radius:4px;background:none;font-size:13px;line-height:16px;font-weight:600;color:var(--ink);display:block;white-space:nowrap;text-overflow:ellipsis;pointer-events:auto}.col .pt [data-more]{padding-left:5px;color:var(--deep)}
+.pt.lines2 button{white-space:normal!important}.pt.lines2 span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.pt .done button{text-decoration:line-through;font-weight:400!important;color:var(--dim)!important}
 .seg{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--soft)}.seg button{min-height:42px;background:none;border-radius:10px}.seg [aria-pressed=true]{background:var(--red);color:var(--on)}
 #dyEdit{justify-self:start;padding-inline:0}@media(min-width:700px){#peDlg{width:560px;max-width:94vw}}
 #peRows{display:grid;gap:8px}.prow{display:grid;grid-template-columns:minmax(0,1fr) 138px 138px 36px;gap:6px;align-items:center}.prow .icon{width:36px;background:none}.prow input{padding-inline:8px!important}
