@@ -150,7 +150,7 @@ async function run() {
   if (!key) return; if (running) { again = true; return; }
   running = true; again = false; clearTimeout(timer); first = 0;
   try {
-    await (navigator.locks ? navigator.locks.request('planner-sync', sync) : sync());
+    await (navigator.locks ? navigator.locks.request('planner-sync', sync) : sync()); Planner.roll();
     await Promise.resolve(navigator.locks ? navigator.locks.request('planner-photos', photos) : photos()).catch(e => { if (e.code === 'key') throw e; plan(20000); });
     failures = 0; banner(''); state(`Syncing is on. Last synced at ${new Date().toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })}.`);
   } catch (e) {
@@ -168,7 +168,7 @@ const state = text => { $('ghMsg').textContent = text; };
 function panel() { $('ghOff').hidden = !!key; $('ghOn').hidden = !key; $('stWhere').textContent = key ? 'Your planner is saved on this device and in your private GitHub repository.' : 'Your planner is saved on this device only, so copy a backup now and then.'; }
 
 if (owner && !Store.synced) {
-  $('gh').hidden = false; panel();
+  $('gh').hidden = false; panel(); Store.shared = () => !!key;
   Store.saved = () => plan();
   $('ghForm').onsubmit = async ev => {
     ev.preventDefault(); const typed = $('ghKey').value.trim(); if (!typed) return $('ghKey').focus();
@@ -192,4 +192,5 @@ if (owner && !Store.synced) {
   if (key && !Store.old()) { for (const k of ['planner-base', 'planner-ats', 'planner-sent']) set(k, null); Planner.dropExamples(); }
   run();
 }
+if (!Store.synced && !key) Planner.roll();
 }

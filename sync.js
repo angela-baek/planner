@@ -69,9 +69,9 @@ async function start() {
     const data = join(saved);
     known = new Map([...split(data)].filter(([id]) => saved.has(id)).map(([id, item]) => [id, { at: saved.get(id).at, json: JSON.stringify(item) }]));
     const first = !open; if (first) { open = true; $('wait').hidden = true; $('app').hidden = false; }
-    Planner.show(data);
+    Planner.show(data); if (!snap.metadata.fromCache && !first) Planner.roll();
     if (!snap.metadata.fromCache) { clearTimeout(slow); if (!busy && $('sync').textContent.startsWith('Your plans')) status(''); }
-    if (first) { Planner.ready(); send(); }
+    if (first) { Planner.ready(); if (!snap.metadata.fromCache) Planner.roll(); send(); }
   }, () => {
     dead = true; clearTimeout(slow);
     if (open) status('Your plans stopped updating. Close this page and open it again.');

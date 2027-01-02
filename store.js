@@ -6,6 +6,7 @@ const Store = {
   synced: typeof window.claude?.use === 'function' || /(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname),
   push: () => {}, // sync.js replaces this
   saved: () => {}, // github.js replaces this
+  shared: () => false, // and this: whether a sync key is in use
   old() { try { return Store.check(JSON.parse(localStorage.getItem(Store.key))); } catch { return null; } },
   load() {
     if (Store.synced) return Store.check({ events: [], tasks: [], notes: [] });

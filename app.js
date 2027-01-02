@@ -417,7 +417,7 @@ function openTask(t, due = '', per = '') {
 $('tkForm').onsubmit = ev => {
   ev.preventDefault(); const title = $('tkTitle').value.trim(); if (!title) return $('tkTitle').focus();
   const t = { id: task && !task.id.startsWith('ex-') ? task.id : id(), title, due: $('tkDue').value, list: task?.list || 'Personal', star: $('tkStar').checked, done: !!task?.done, period: $('tkPerBox').hidden ? '' : $('tkPer').value };
-  S.tasks = put(S.tasks, task, t); $('tkDlg').close(); commit();
+  S.tasks = put(S.tasks, task, t); $('tkDlg').close(); commit(); Planner.roll(t.id);
 };
 $('tkDel').onclick = () => { $('tkDlg').close(); remove('To-do deleted.', () => { S.tasks = S.tasks.filter(t => t.id !== task.id); }); };
 
@@ -648,7 +648,7 @@ document.addEventListener('change', ev => { const i = ev.target.dataset.done, g 
   if (ev.target.dataset.page) { const b = S.books.find(x => x.id === ev.target.dataset.page), n = whole(ev.target.value); b.page = b.pages ? Math.min(n, b.pages) : n; commit(); }
   if (ev.target.id === 'drDay' && ev.target.value) { const e = entry(); e.day = ev.target.value; $('drHead').textContent = longDay(e.day); store(); $('drRows').innerHTML = diaryRows(); }
   if (ev.target.id === 'ntTab') { S.notes.find(n => n.id === noteId).tab = ev.target.value; if (noteTab) noteTab = ev.target.value; commit(); }
-  if (i) { S.tasks.find(t => t.id === i).done = ev.target.checked; commit(); $('d-' + i)?.focus({ preventScroll: true }); } });
+  if (i) { S.tasks.find(t => t.id === i).done = ev.target.checked; commit(); Planner.roll(i); $('d-' + i)?.focus({ preventScroll: true }); } });
 $('view').addEventListener('submit', ev => {
   ev.preventDefault(); const title = $('qkTitle').value.trim(); if (!title) return $('qkTitle').focus();
   S.tasks.push({ id: id(), title, due: '', list: 'Personal', star: false, done: false }); commit(); $('qkTitle').focus();
@@ -795,7 +795,8 @@ $('stLoad').onclick = async () => {
 };
 
 let day = today();
-setInterval(() => { tickLine(); if (day !== today() && !document.querySelector('dialog[open]') && view !== 'notes' && view !== 'diary') { if (cur === day) cur = today(); day = today(); draw(); } }, 30000);
+let shown = Date.now(); document.addEventListener('visibilitychange', () => { shown = Date.now(); });
+setInterval(() => { if (!Store.synced && !Store.shared()) Planner.roll(); if (Store.synced && !document.hidden && Date.now() - shown > 2e4 && !$('app').hidden) Planner.roll(); tickLine(); if (day !== today() && !document.querySelector('dialog[open]') && view !== 'notes' && view !== 'diary') { if (cur === day) cur = today(); day = today(); draw(); } }, 30000);
 // Another tab saved: show its changes.
 addEventListener('storage', ev => { if (ev.key === Store.key && !Store.synced) { S = Store.load() || S; draw(); } });
 addEventListener('hashchange', () => { const v = location.hash.slice(1); if (names[v]) go(v); });
@@ -826,6 +827,12 @@ window.Planner = {
   },
   data: () => ({ data: Store.check(JSON.parse(JSON.stringify(S))), saved: !!Store.old() }),
   photos: photoIds,
+  // To-dos that weren't finished on their day move to today. Their period belonged to the old day, so it's dropped.
+  // A syncing device does this only with the latest copy, or it could bring back a to-do deleted on another device.
+  roll(only) {
+    const t = today(), late = x => (!only || x.id === only) && x.due && x.due < t && !x.done; if (document.querySelector('dialog[open]') || !S.tasks.some(late)) return;
+    Planner.show({ ...S, tasks: S.tasks.map(x => late(x) ? { ...x, due: t, period: '' } : x) }); store();
+  },
   dropExamples() { for (const k of Store.kinds) S[k] = S[k].filter(x => !x.id.startsWith('ex-')); store(); draw(); },
   // Offers plans this browser saved before syncing.
   ready() {
