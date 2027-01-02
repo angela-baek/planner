@@ -54,6 +54,14 @@ function examples() {
 }
 
 let S = Store.load() || examples();
+// A book Angela asked for, added once to each device.
+if (location.hostname.endsWith('.github.io') && today() < '2027-04-27') try {
+  // Not while a syncing device is without its copy: that has to come from the shared one.
+  if (!localStorage.getItem('planner-gift') && (Store.old() || !localStorage.getItem('planner-key'))) {
+    if (!S.books.some(b => /stars align/i.test(b.title))) { S.books.push({ id: 'bb7fe14a-4306-4d72-9eba-e2965e7c47e1', title: 'And the Stars Align', author: 'Tahereh Mafi', shelf: 'soon', page: 0, pages: 0, stars: 0, note: '', end: '', out: '2027-04-27', info: 'This Woven Kingdom, book 5 (the final book)' }); Store.save(S); }
+    localStorage.setItem('planner-gift', '1');
+  }
+} catch { /* nothing is saved in this browser */ }
 let view = 'today', cur = today(), noteId = '', noteTab = '', weekSeen = '', board = '', goalsOpen = false, sideOpen = false, undoData = '', timer = 0, warned = false;
 
 // ---- saving ----
@@ -155,12 +163,13 @@ const views = {
       ${groups.map(([n, x]) => `<section><div class="head"><h2>${n}</h2>${n === 'Done' ? '<button data-act="sweep">Clear done</button>' : ''}</div><div class="rows">${x.map(y => taskRow(y)).join('')}</div></section>`).join('') || '<p class="none">Your list is clear. Type above to add something.</p>'}`;
   },
   library() {
-    const on = k => S.books.filter(b => b.shelf === k), done = on('done').sort((a, b) => b.end.localeCompare(a.end));
+    const on = shelved, done = on('done'), soon = on('soon');
     const part = (name, inner) => `<section><div class="head"><h2>${name}</h2></div>${inner}</section>`;
-    const shelf = list => `<div class="shelf">${list.map(b => `<button class="book" data-book="${b.id}">${cover(b)}${b.shelf === 'done' ? `${rating(b.stars)}${b.note ? `<span class="said">${esc(b.note)}</span>` : ''}` : ''}</button>`).join('')}</div>`;
-    return part('Currently reading', on('now').length ? `<div class="reading">${on('now').map(b => `<div class="now"><button class="book" data-book="${b.id}" aria-label="Edit ${esc(b.title)}">${cover(b)}</button><div><h3>${esc(b.title)}</h3><p>${esc(b.author)}</p>
+    const shelf = list => `<div class="shelf" data-sort>${list.map(b => `<button class="book" data-book="${b.id}">${cover(b)}${b.shelf === 'done' ? `${rating(b.stars)}${b.note ? `<span class="said">${esc(b.note)}</span>` : ''}` : ''}</button>`).join('')}</div>`;
+    return part('Currently reading', on('now').length ? `<div class="reading" data-sort>${on('now').map(b => `<div class="now"><button class="book" data-book="${b.id}" aria-label="Edit ${esc(b.title)}">${cover(b)}</button><div><h3>${esc(b.title)}</h3><p>${esc(b.author)}</p>
         ${b.pages ? `<div class="bar" role="img" aria-label="${Math.round(b.page / b.pages * 100)}% read"><i style="width:${Math.min(100, b.page / b.pages * 100)}%"></i></div>` : ''}
         <label>Page <input type="number" autocomplete="off" inputmode="numeric" min="0" id="pg-${b.id}" data-page="${b.id}" value="${b.page || ''}" placeholder="0">${b.pages ? ` of ${b.pages}` : ''}</label><button data-finish="${b.id}">Finished</button></div></div>`).join('')}</div>` : '<p class="none">Nothing on the go. Press + to add a book.</p>')
+      + (soon.length ? part('Coming soon', `<div class="shelf" data-sort>${soon.map(b => `<button class="book" data-book="${b.id}">${cover(b)}<span class="due ${b.out && b.out <= today() ? 'out' : ''}">${release(b)}</span>${b.info ? `<span class="said">${esc(b.info)}</span>` : ''}</button>`).join('')}</div>`) : '')
       + (on('want').length ? part('Want to read', shelf(on('want'))) : '') + (done.length ? part('Finished', shelf(done)) : '');
   },
   notes() {
@@ -191,6 +200,19 @@ const side = (items, on, add, extra) => `<div class="side ${sideOpen ? 'open' : 
 const tint = t => [...t].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7) % 5;
 const cover = b => Covers.src(b.cover) ? `<span class="cover pic"><img src="${esc(Covers.src(b.cover))}" data-cover="${esc(b.cover)}" alt="${esc(b.title)}${b.author ? ' by ' + esc(b.author) : ''}"></span>` : `<span class="cover c${tint(b.title)}"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></span>`;
 const rating = n => n ? `<span class="rating" role="img" aria-label="${n} of 5 stars">${svg(icons.star).repeat(n)}</span>` : '';
+// The books on a shelf: in the order they were dragged into, or else by date. A new book goes where it would go by date.
+const shelved = k => {
+  const by = { done: (a, b) => b.end.localeCompare(a.end), soon: (a, b) => (a.out || '9').localeCompare(b.out || '9') || a.title.localeCompare(b.title) }[k];
+  const all = S.books.filter(b => b.shelf === k), list = all.filter(b => b.pos).sort((a, b) => a.pos - b.pos), rest = all.filter(b => !b.pos); if (by) rest.sort(by);
+  if (!list.length) return rest;
+  for (const b of rest) { const i = by ? list.findIndex(x => by(b, x) < 0) : -1; list.splice(i < 0 ? list.length : i, 0, b); }
+  return list;
+};
+// The release date, and how long until then.
+const release = b => {
+  if (!b.out) return '<b>No date yet</b>'; const n = gap(today(), b.out);
+  return `<b>${say(b.out, { month: 'short', day: 'numeric', ...(b.out.slice(0, 4) !== today().slice(0, 4) && { year: 'numeric' }) })}</b> <small>${n > 1 ? `in ${n} days` : n === 1 ? 'tomorrow' : n ? 'out now' : 'out today'}</small>`;
+};
 const goalsIn = start => S.goals.filter(g => g.week >= start && g.week <= plus(start, 6));
 const noteRows = () => S.notes.filter(n => !noteTab || n.tab === noteTab).sort((a, b) => b.pin - a.pin || b.at - a.at).map(n => `<div class="row"><button class="t" data-note="${n.id}" ${n.id === noteId ? 'aria-current="true"' : ''}>${esc(n.title || 'Untitled')}<small>${n.pin ? 'Pinned. ' : ''}${esc(n.body.slice(0, 80)) || 'Empty'}</small></button></div>`).join('') || '<p class="none">No notes yet. Press + to start one.</p>';
 
@@ -276,6 +298,7 @@ const typing = ['ntTitle', 'ntBody'];
 const names = { today: 'Today', week: 'Week', todo: 'To-do', notes: 'Notes', diary: 'Diary', library: 'Library', scrap: 'Scrapbook' };
 const tucked = ['diary', 'library', 'scrap']; // behind More on a phone
 function draw() {
+  if (drag?.ghost) return; // drawn again once the book is let go
   if ($('bxDlg').open) boxList();
   const box = $('view'), wk = $('wk'), was = HR, pos = wk && [wk.scrollTop, wk.scrollLeft], top = box.scrollTop, same = box.dataset.v === view;
   const start = weekOf(cur), end = plus(start, 6);
@@ -428,12 +451,12 @@ function bookForm() {
   const pic = Covers.ok(art) ? art : Covers.src(art);
   $('bkPic').innerHTML = pic ? `<span class="cover pic"><img src="${esc(pic)}" alt="Cover photo"></span>` : cover({ title: $('bkTitle').value.trim() || 'Title', author: $('bkAuthor').value.trim() });
   $('bkAdd').textContent = art ? 'Change photo' : 'Add photo'; $('bkOff').hidden = !art;
-  $('bkNow').hidden = shelf !== 'now'; $('bkDone').hidden = shelf !== 'done';
+  $('bkNow').hidden = shelf !== 'now'; $('bkDone').hidden = shelf !== 'done'; $('bkSoon').hidden = shelf !== 'soon';
 }
 function openBook(b) {
   opened++; book = b || null; shelf = b ? b.shelf : 'now'; stars = b ? b.stars : 0; art = b?.cover || ''; $('bkErr').textContent = '';
   $('bkHead').textContent = b ? 'Edit book' : 'New book'; $('bkTitle').value = b ? b.title : ''; $('bkAuthor').value = b ? b.author : '';
-  $('bkPage').value = b?.page || ''; $('bkPages').value = b?.pages || ''; $('bkNote').value = b ? b.note : ''; $('bkDel').hidden = !b;
+  $('bkPage').value = b?.page || ''; $('bkPages').value = b?.pages || ''; $('bkNote').value = b ? b.note : ''; $('bkOut').value = b?.out || ''; $('bkInfo').value = b?.info || ''; $('bkDel').hidden = !b;
   bookForm(); $('bkDlg').showModal(); if (!b) $('bkTitle').focus();
 }
 $('bkStars').innerHTML = [1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">${svg(icons.star)}</button>`).join('');
@@ -474,11 +497,55 @@ $('bkForm').onsubmit = async ev => {
   ev.preventDefault(); const title = $('bkTitle').value.trim(); if (!title) return $('bkTitle').focus(); if (saving) return;
   const photo = await savePhoto('book'); if (photo === null) return;
   const pages = whole($('bkPages').value), page = whole($('bkPage').value);
-  const b = { id: book && !book.id.startsWith('ex-') ? book.id : id(), title, author: $('bkAuthor').value.trim(), shelf, page: pages ? Math.min(page, pages) : page, pages, stars, note: $('bkNote').value.trim(), end: shelf === 'done' ? book?.end || today() : '', ...((photo || book?.cover !== undefined) && { cover: photo }) };
+  const b = { id: book && !book.id.startsWith('ex-') ? book.id : id(), title, author: $('bkAuthor').value.trim(), shelf, page: pages ? Math.min(page, pages) : page, pages, stars, note: $('bkNote').value.trim(), end: shelf === 'done' ? book?.end || today() : '', ...(book?.pos && book.shelf === shelf && { pos: book.pos }), ...($('bkOut').value && { out: $('bkOut').value }), ...($('bkInfo').value.trim() && { info: $('bkInfo').value.trim() }), ...((photo || book?.cover !== undefined) && { cover: photo }) };
   S.books = put(S.books, book, b); $('bkDlg').close(); commit();
 };
 $('bkDel').onclick = () => { $('bkDlg').close(); remove('Book deleted.', () => { S.books = S.books.filter(b => b.id !== book.id); }); };
-function finish(i) { const b = S.books.find(x => x.id === i); b.shelf = 'done'; b.end = today(); if (b.pages) b.page = b.pages; commit(); openBook(b); }
+function finish(i) { const b = S.books.find(x => x.id === i); b.shelf = 'done'; b.end = today(); delete b.pos; if (b.pages) b.page = b.pages; commit(); openBook(b); }
+
+// ---- dragging books into another order ----
+// A mouse drags right away. A finger holds a book for a moment first, so the page can still be scrolled.
+let drag = null;
+const place = ev => { drag.x = ev.clientX; drag.y = ev.clientY; if (drag.ghost) drag.ghost.style.transform = `translate(${drag.x - drag.x0}px,${drag.y - drag.y0}px)`; };
+function lift() {
+  const r = drag.el.getBoundingClientRect(), g = drag.ghost = drag.el.cloneNode(true); clearTimeout(drag.hold);
+  for (const x of g.querySelectorAll('[id]')) x.removeAttribute('id');
+  g.classList.add('ghost'); g.inert = true; Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  document.body.append(g); drag.el.classList.add('lifted'); document.body.classList.add('dragging'); drag.x0 = drag.x; drag.y0 = drag.y; settle();
+}
+function settle() { // makes room where the book would land, and scrolls near the top or bottom edge
+  if (!drag?.ghost) return; const { el, x, y } = drag, view = $('view'), v = view.getBoundingClientRect();
+  view.scrollTop += y > v.bottom - 50 ? 7 : y < v.top + 50 ? -7 : 0;
+  const all = [...el.parentElement.children], to = all.find(c => { const r = c.getBoundingClientRect(); return c !== el && x > r.left && x < r.right && y > r.top && y < r.bottom; });
+  if (!to) drag.over = null;
+  else if (to !== drag.over) { drag.over = to; if (all.indexOf(to) > all.indexOf(el)) to.after(el); else to.before(el); }
+  requestAnimationFrame(settle);
+}
+function drop(keep) {
+  const d = drag; if (!d) return; drag = null; clearTimeout(d.hold); if (!d.ghost) return;
+  d.ghost.remove(); document.body.classList.remove('dragging');
+  const ids = [...d.el.parentElement.children].map(c => (c.dataset.book ? c : c.querySelector('[data-book]')).dataset.book);
+  if (!keep || ids.join() === d.ids) return draw();
+  ids.forEach((i, n) => { const b = S.books.find(x => x.id === i); if (b) b.pos = n + 1; }); commit();
+}
+$('view').addEventListener('pointerdown', ev => {
+  const el = ev.target.closest('[data-sort]>*'); if (!el || drag || ev.button || !ev.isPrimary || ev.target.closest('input,label,[data-finish]') || el.parentElement.children.length < 2) return;
+  drag = { el, id: ev.pointerId, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, mouse: ev.pointerType === 'mouse', ids: [...el.parentElement.children].map(c => (c.dataset.book ? c : c.querySelector('[data-book]')).dataset.book).join() };
+  if (!drag.mouse) drag.hold = setTimeout(lift, 350);
+});
+document.addEventListener('pointermove', ev => {
+  if (!drag || ev.pointerId !== drag.id) return; const far = Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0);
+  if (!drag.ghost && far > 7) { if (!drag.mouse) return drop(); lift(); }
+  place(ev);
+});
+document.addEventListener('pointerup', ev => { if (drag && ev.pointerId === drag.id) { if (drag.ghost) { dropped = Date.now(); place(ev); settle(); } drop(true); } });
+document.addEventListener('pointercancel', ev => { if (drag && ev.pointerId === drag.id) drop(); });
+document.addEventListener('touchmove', ev => { if (drag?.ghost) ev.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', ev => { if (drag) ev.preventDefault(); });
+document.addEventListener('dragstart', ev => { if (ev.target.closest?.('[data-sort]')) ev.preventDefault(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') drop(); });
+let dropped = 0; // letting go of a book isn't a tap on it
+document.addEventListener('click', ev => { if (Date.now() - dropped < 60) { ev.stopPropagation(); ev.preventDefault(); } dropped = 0; }, true);
 
 // ---- pins ----
 let pinned = null;
@@ -611,7 +678,7 @@ function search() {
   const q = $('fdText').value.trim().toLowerCase(), hit = (...s) => s.join('\n').toLowerCase().includes(q);
   const out = !q ? [] : [...S.events.filter(e => hit(e.title, e.note)).map(e => `<div class="row"><button class="t" data-ev="${e.id}" data-on="${e.date}">${esc(e.title)}<small>Event, ${short(e.date)}${e.start ? ', ' + time(e.start) : ''}</small></button></div>`),
     ...S.tasks.filter(t => hit(t.title)).map(t => taskRow(t).replace(/<label.*?<\/label>/, '')), ...S.notes.filter(n => hit(n.title, n.body)).map(n => `<div class="row"><button class="t" data-note="${n.id}">${esc(n.title || 'Untitled')}<small>Note</small></button></div>`),
-    ...S.books.filter(b => hit(b.title, b.author, b.note)).map(b => `<div class="row"><button class="t" data-book="${b.id}">${esc(b.title)}<small>Book${b.author ? ', ' + esc(b.author) : ''}</small></button></div>`),
+    ...S.books.filter(b => hit(b.title, b.author, b.note, b.info || '')).map(b => `<div class="row"><button class="t" data-book="${b.id}">${esc(b.title)}<small>Book${b.author ? ', ' + esc(b.author) : ''}</small></button></div>`),
     ...S.pins.filter(p => hit(p.text, p.from)).map(p => `<div class="row"><button class="t" data-scrap="${p.id}">${esc((p.text || p.from).slice(0, 80))}<small>Pin${p.text && p.from ? ', ' + esc(p.from) : ''}</small></button></div>`)];
   $('fdOut').innerHTML = out.join('') || (q ? '<p class="none">Nothing found.</p>' : '');
 }

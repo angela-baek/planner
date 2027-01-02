@@ -36,7 +36,7 @@ const Store = {
       goals: (Array.isArray(d.goals) ? d.goals : []).filter(g => g && day.test(g.week)).map(g => ({ id: id(g.id), week: g.week, text: str(g.text), done: !!g.done })),
       tabs: (Array.isArray(d.tabs) ? d.tabs : []).filter(Boolean).map(t => ({ id: id(t.id), name: str(t.name) })),
       books: (Array.isArray(d.books) ? d.books : []).filter(Boolean).map(b => ({ id: id(b.id), title: str(b.title), author: str(b.author),
-        shelf: ['now', 'want', 'done'].includes(b.shelf) ? b.shelf : 'want', page: count(b.page), pages: count(b.pages), stars: Math.min(5, count(b.stars)), note: str(b.note), end: opt(b.end, day), ...photo(b) })),
+        shelf: ['now', 'want', 'done', 'soon'].includes(b.shelf) ? b.shelf : 'want', page: count(b.page), pages: count(b.pages), stars: Math.min(5, count(b.stars)), note: str(b.note), end: opt(b.end, day), ...(count(b.pos) && { pos: count(b.pos) }), ...(opt(b.out, day) && { out: b.out }), ...(str(b.info) && { info: b.info }), ...photo(b) })),
       pins: (Array.isArray(d.pins) ? d.pins : []).filter(Boolean).map(p => ({ id: id(p.id), board: str(p.board), text: str(p.text), from: str(p.from), at: Number(p.at) || 0, ...photo(p) })),
       boards: (Array.isArray(d.boards) ? d.boards : []).filter(Boolean).map(b => ({ id: id(b.id), name: str(b.name) })),
       diary: (Array.isArray(d.diary) ? d.diary : []).filter(e => e && day.test(e.day)).map(e => ({ id: id(e.id), day: e.day, body: str(e.body), at: Number(e.at) || 0 })),
